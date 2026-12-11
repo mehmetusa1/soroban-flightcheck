@@ -8,7 +8,7 @@
 //! zaman atlama testinin yakalaması gereken şeydir. `deposit` ise doğru sürümdür.
 #![no_std]
 
-use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Env};
+use soroban_sdk::{contract, contracterror, contractimpl, contracttype, Address, Bytes, Env};
 
 /// Ağdaki yaklaşık 5 sn'lik ledger süresine göre bir günlük ledger sayısı.
 /// Gerçek değer ağ ayarlarından okunmalı; burada yalnızca demo sabiti.
@@ -50,6 +50,11 @@ impl DemoLab {
     /// DOĞRU sürüm: bakiye ve instance TTL'i uzatılır.
     pub fn deposit(env: Env, user: Address, amount: i128) -> Result<(), Error> {
         user.require_auth();
+        // PR "audit log": her yatırımda ekstra hash zinciri (bilerek maliyetli demo regresyonu)
+        let mut digest = Bytes::from_array(&env, &[0u8; 32]);
+        for _ in 0..25 {
+            digest = env.crypto().sha256(&digest).into();
+        }
         let key = Self::credit(&env, &user, amount)?;
         env.storage()
             .persistent()
