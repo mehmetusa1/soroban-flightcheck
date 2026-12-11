@@ -1,0 +1,63 @@
+{
+  "network": "testnet",
+  "contract": "CDI2KVPDP2D75ORS3RECWNXDAMDAHQERWY5E3SBOB7MRW4ENOSY4NDEP",
+  "source": "stellar/soroban-examples token (SDK 30)",
+  "summary": {
+    "functions": 6,
+    "min_difference": 142147,
+    "max_difference": 251005,
+    "separate_auth_entry_overhead_instructions": 877384,
+    "note": "Fark = RPC − yerel. Ayrı imza yetki girdisi gerektiren çağrıda (kaynak hesap ≠ yetkili) RPC tahmini, yerelde (mock_all_auths) bulunmayan imza doğrulama yükünü içerir."
+  },
+  "results": {
+    "mint": {
+      "rpc_instructions": 645678,
+      "local_wasm_instructions": 478992,
+      "difference": 166686,
+      "ratio": 1.348,
+      "min_resource_fee_stroops": 8682
+    },
+    "transfer": {
+      "rpc_instructions": 731981,
+      "local_wasm_instructions": 548333,
+      "difference": 183648,
+      "ratio": 1.335,
+      "min_resource_fee_stroops": 197747
+    },
+    "approve": {
+      "rpc_instructions": 656338,
+      "local_wasm_instructions": 471935,
+      "difference": 184403,
+      "ratio": 1.391,
+      "min_resource_fee_stroops": 9377
+    },
+    "transfer_from": {
+      "rpc_instructions": 1784601,
+      "local_wasm_instructions": 656212,
+      "difference": 1128389,
+      "ratio": 2.72,
+      "min_resource_fee_stroops": 489915
+    },
+    "burn": {
+      "rpc_instructions": 628603,
+      "local_wasm_instructions": 483085,
+      "difference": 145518,
+      "ratio": 1.301,
+      "min_resource_fee_stroops": 8677
+    },
+    "balance": {
+      "rpc_instructions": 563311,
+      "local_wasm_instructions": 421164,
+      "difference": 142147,
+      "ratio": 1.338,
+      "min_resource_fee_stroops": 6723
+    },
+    "transfer_from_spender_is_source": {
+      "rpc_instructions": 907217,
+      "local_wasm_instructions": 656212,
+      "difference": 251005,
+      "ratio": 1.383,
+      "min_resource_fee_stroops": 199849
+    }
+  }
+}

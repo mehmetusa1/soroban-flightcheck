@@ -1,0 +1,183 @@
+{
+  "tool": "flightcheck-bench",
+  "sdk": "soroban-sdk 29.0.1",
+  "network_policy": "testnet/local only (no network access performed)",
+  "wasm_file": "target/wasm32v1-none/release/demo_lab.wasm",
+  "wasm_size_bytes": 2963,
+  "scenarios": [
+    {
+      "function": "init",
+      "native": {
+        "instructions": 22027,
+        "mem_bytes": 3117,
+        "disk_read_entries": 0,
+        "memory_read_entries": 2,
+        "write_entries": 1,
+        "disk_read_bytes": 0,
+        "write_bytes": 176,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 70142753655,
+        "persistent_entry_rent_bumps": 2,
+        "fee_estimate_stroops": 676540502
+      },
+      "wasm": {
+        "instructions": 321265,
+        "mem_bytes": 1206601,
+        "disk_read_entries": 0,
+        "memory_read_entries": 2,
+        "write_entries": 1,
+        "disk_read_bytes": 0,
+        "write_bytes": 176,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 44799860475,
+        "persistent_entry_rent_bumps": 2,
+        "fee_estimate_stroops": 432106942
+      }
+    },
+    {
+      "function": "deposit",
+      "native": {
+        "instructions": 47383,
+        "mem_bytes": 7194,
+        "disk_read_entries": 0,
+        "memory_read_entries": 5,
+        "write_entries": 2,
+        "disk_read_bytes": 0,
+        "write_bytes": 216,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 74649600,
+        "persistent_entry_rent_bumps": 1,
+        "fee_estimate_stroops": 2925096
+      },
+      "wasm": {
+        "instructions": 362957,
+        "mem_bytes": 1211176,
+        "disk_read_entries": 0,
+        "memory_read_entries": 5,
+        "write_entries": 2,
+        "disk_read_bytes": 0,
+        "write_bytes": 216,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 74649600,
+        "persistent_entry_rent_bumps": 1,
+        "fee_estimate_stroops": 2925317
+      }
+    },
+    {
+      "function": "deposit_legacy",
+      "native": {
+        "instructions": 34745,
+        "mem_bytes": 5600,
+        "disk_read_entries": 0,
+        "memory_read_entries": 4,
+        "write_entries": 2,
+        "disk_read_bytes": 0,
+        "write_bytes": 216,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 589680,
+        "persistent_entry_rent_bumps": 1,
+        "fee_estimate_stroops": 2210775
+      },
+      "wasm": {
+        "instructions": 341710,
+        "mem_bytes": 1209563,
+        "disk_read_entries": 0,
+        "memory_read_entries": 5,
+        "write_entries": 2,
+        "disk_read_bytes": 0,
+        "write_bytes": 216,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 589680,
+        "persistent_entry_rent_bumps": 1,
+        "fee_estimate_stroops": 2210990
+      }
+    },
+    {
+      "function": "withdraw",
+      "native": {
+        "instructions": 45393,
+        "mem_bytes": 6591,
+        "disk_read_entries": 0,
+        "memory_read_entries": 4,
+        "write_entries": 2,
+        "disk_read_bytes": 0,
+        "write_bytes": 216,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 2202552
+      },
+      "wasm": {
+        "instructions": 362563,
+        "mem_bytes": 1210306,
+        "disk_read_entries": 0,
+        "memory_read_entries": 5,
+        "write_entries": 2,
+        "disk_read_bytes": 0,
+        "write_bytes": 216,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 2202774
+      }
+    },
+    {
+      "function": "extend_ttl",
+      "native": {
+        "instructions": 24960,
+        "mem_bytes": 3460,
+        "disk_read_entries": 0,
+        "memory_read_entries": 3,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 18
+      },
+      "wasm": {
+        "instructions": 327765,
+        "mem_bytes": 1206536,
+        "disk_read_entries": 0,
+        "memory_read_entries": 3,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 230
+      }
+    },
+    {
+      "function": "balance",
+      "native": {
+        "instructions": 16238,
+        "mem_bytes": 2580,
+        "disk_read_entries": 0,
+        "memory_read_entries": 2,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 12
+      },
+      "wasm": {
+        "instructions": 312803,
+        "mem_bytes": 1205723,
+        "disk_read_entries": 0,
+        "memory_read_entries": 3,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 219
+      }
+    }
+  ]
+}

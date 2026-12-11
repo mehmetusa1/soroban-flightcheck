@@ -24,6 +24,8 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü).
 | 6b | Gerçek testnet simülasyonuyla doğrulama + Attack Lab kontratları (`contracts/attack-lab`, `docs/examples/lab`, 12 core testi) | ✅ |
 | 6c | Web arayüzü (`apps/web`: derle `node build.mjs`, sun `node serve.mjs`; gerçek tarayıcıda denendi, ağ erişimi CSP ile kapalı, cihaz karması karşılaştırma alanı) | ✅ |
 | 6d | Ledger imza akışı: cihazsız (simüle cihaz) mod tarayıcıda ve testlerle doğrulandı; gerçek Ledger (WebHID) kodu yazıldı, paket tarayıcıda yükleniyor ama **fiziksel cihazla denenmedi** | 🟡 |
+| 5d | Genel senaryo modu (JSON ile herhangi bir WASM'ı ölç) + Action'ın ölçüm aracını kendi klasöründen derlemesi | ✅ yerelde ve GitHub'da denendi |
+| 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.md`) | ✅ tek kontrat; çıkarımlar raporda işaretli |
 
 ## Yapı
 
@@ -88,3 +90,31 @@ Sınırlar: OpenSSL çapraz kontrolü bir **denetim yerine geçmez**; yalnızca 
 - **Dokunulmayan fonksiyonlar neden hâlâ pahalanıyor (gürültü değil):** Aynı ortamda bile dokunulmayan 5 fonksiyonun hepsi **tam olarak +13.153 komut** arttı. WASM modülü 67 bayt büyüyünce modül yükleme maliyeti her çağrıya binmektedir. Rapor artık bu ortak payı (`en az +N komut`) fonksiyona özgü artıştan ayırır: örnekte `deposit` için özgün artış +191.566 komut. Eşik kararı toplam yüzdeye göre kalır, ayrım yalnızca bilgidir.
 - **Yorum güncelleme:** Aynı PR'da yeniden çalışınca yorum çoğalmadı (1 yorum).
 - Kapsam: Action şu an `demo-lab` kontratına özeldir (bench senaryoları sabit); genel kontratlar için bench senaryolarının genelleştirilmesi gerekir.
+
+## Kendi kontratınızda kullanım (genel senaryo modu)
+
+Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-bench` crate'i gerekmez. Neyin ölçüleceğini bir JSON dosyası söyler:
+
+```json
+{
+  "scenarios": [
+    { "function": "deposit",
+      "setup": [ { "fn": "init", "args": [ { "address": "admin" } ] } ],
+      "call":  { "fn": "deposit", "args": [ { "address": "user" }, { "i128": "100" } ] } }
+  ]
+}
+```
+
+- `setup` çağrıları ölçülmez; **`call` (son çağrı) ölçülür**. Çağrı başarısız olursa araç nedenini yazıp durur.
+- Argümanlar tek anahtarlı nesnedir: `address` (aynı ad = aynı adres), `self` (kontratın kendi adresi), `i128 u128 i64 u64 i32 u32` (sayı ya da metin), `bool`, `symbol`, `string`, `bytes` (hex), `vec` (iç içe), `void`. Başka tür gerekirse araç "bilinmeyen argüman türü" der.
+- İsteğe bağlı `"constructor": [ ... ]` kontratın `__constructor` argümanlarını verir.
+- Doğrulama: `scenarios/demo-lab.json` ile ölçülen 6 senaryonun sonuçları, aracın yerleşik senaryolarıyla **birebir aynıdır** (talimat, bellek, yazma).
+
+```yaml
+- uses: mehmetusa1/soroban-flightcheck@main   # yayınlanınca sabit bir SHA ile
+  with:
+    wasm: target/wasm32v1-none/release/my_contract.wasm
+    scenarios: scenarios/my-contract.json
+```
+
+Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 30) yapılır; bu sürümün host'u daha yeni bir protokol gerektiren kontratları reddeder (SDK 29 host'u SDK 30 ile derlenmiş kontratı bu yüzden reddetti). Yan kontrat (başka bir kontratı çağıran) senaryoları henüz desteklenmiyor. Karmaşık yapı (struct/map) argümanları şimdilik desteklenmez. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.

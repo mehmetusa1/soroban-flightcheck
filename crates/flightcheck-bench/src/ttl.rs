@@ -1,6 +1,6 @@
 //! TTL zaman atlama testi.
 //!
-//! BULGU (soroban-sdk 29.0.1 test ortamı): ledger sequence ileri sarıldığında
+//! BULGU (soroban-sdk 29.0.1 ve 30.0.0 test ortamı): ledger sequence ileri sarıldığında
 //! süresi dolmuş persistent entry'ler PANİK ETMEZ ve veri kaybolmaz; erişimde
 //! otomatik olarak yeniden canlandırılır (TTL ~min değere döner). Bu yüzden
 //! "ileri sar, değeri oku, eşitse geç" testi unutulan `extend_ttl` hatasını

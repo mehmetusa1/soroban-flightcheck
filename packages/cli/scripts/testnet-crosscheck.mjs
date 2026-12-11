@@ -1,6 +1,6 @@
 // Testnet çapraz kontrol: yerel ölçüm/TTL tahmini ile gerçek ağ arasında karşılaştırma.
 // Kullanım: node testnet-crosscheck.mjs --contract C... --user <stellar-key-alias> --legacy-user <alias> \
-//             [--bench docs/examples/bench-demo-lab.json] [--out docs/examples/testnet-crosscheck.json]
+//             [--bench docs/examples/bench-demo-lab-sdk29-deployed.json] [--out docs/examples/testnet-crosscheck.json]
 // SADECE TESTNET: ağ sabit "testnet"; mainnet'e bağlanmaz. Gizli anahtar okunmaz/yazdırılmaz
 // (yalnızca `stellar keys address` ile genel adres alınır, imza için CLI kullanılır).
 import { execFileSync } from "node:child_process";
@@ -39,7 +39,7 @@ for (const [label, alias] of [["deposit_user", a.user], ["legacy_user", a["legac
   entries[label] = lu === null ? { live: false } : { live: true, live_until: lu, remaining_ledgers: lu - latest, remaining_days: +((lu - latest) / DAY).toFixed(2) };
 }
 
-const bench = JSON.parse(readFileSync(a.bench ?? "docs/examples/bench-demo-lab.json", "utf8"));
+const bench = JSON.parse(readFileSync(a.bench ?? "docs/examples/bench-demo-lab-sdk29-deployed.json", "utf8"));
 const local = Object.fromEntries(bench.scenarios.map((s) => [s.function, s.wasm.instructions]));
 const user = addr(a.user);
 const calls = {

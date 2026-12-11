@@ -1,0 +1,22 @@
+{
+  "constructor": [ { "address": "admin" }, { "u32": 7 }, { "string": "FlightCheck Demo Token" }, { "string": "FCDT" } ],
+  "scenarios": [
+    { "function": "mint",
+      "call": { "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] } },
+    { "function": "transfer",
+      "setup": [ { "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] } ],
+      "call": { "fn": "transfer", "args": [ { "address": "alice" }, { "address": "bob" }, { "i128": "100" } ] } },
+    { "function": "approve",
+      "call": { "fn": "approve", "args": [ { "address": "alice" }, { "address": "carol" }, { "i128": "500" }, { "u32": 1000 } ] } },
+    { "function": "transfer_from",
+      "setup": [ { "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "fn": "approve", "args": [ { "address": "alice" }, { "address": "carol" }, { "i128": "500" }, { "u32": 1000 } ] } ],
+      "call": { "fn": "transfer_from", "args": [ { "address": "carol" }, { "address": "alice" }, { "address": "bob" }, { "i128": "50" } ] } },
+    { "function": "burn",
+      "setup": [ { "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] } ],
+      "call": { "fn": "burn", "args": [ { "address": "alice" }, { "i128": "10" } ] } },
+    { "function": "balance",
+      "setup": [ { "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] } ],
+      "call": { "fn": "balance", "args": [ { "address": "alice" } ] } }
+  ]
+}

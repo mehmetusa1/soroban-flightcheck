@@ -1,9 +1,9 @@
 {
   "tool": "flightcheck-bench",
-  "sdk": "soroban-sdk 29.0.1",
+  "sdk": "soroban-sdk 30.0.0",
   "network_policy": "testnet/local only (no network access performed)",
   "wasm_file": "target/wasm32v1-none/release/demo_lab.wasm",
-  "wasm_size_bytes": 2963,
+  "wasm_size_bytes": 2915,
   "scenarios": [
     {
       "function": "init",
@@ -21,17 +21,17 @@
         "fee_estimate_stroops": 676540502
       },
       "wasm": {
-        "instructions": 321265,
-        "mem_bytes": 1206601,
+        "instructions": 321232,
+        "mem_bytes": 1206599,
         "disk_read_entries": 0,
         "memory_read_entries": 2,
         "write_entries": 1,
         "disk_read_bytes": 0,
         "write_bytes": 176,
         "contract_events_size_bytes": 0,
-        "persistent_rent_ledger_bytes": 44799860475,
+        "persistent_rent_ledger_bytes": 44383787730,
         "persistent_entry_rent_bumps": 2,
-        "fee_estimate_stroops": 432106942
+        "fee_estimate_stroops": 428093895
       }
     },
     {
@@ -50,8 +50,8 @@
         "fee_estimate_stroops": 2925096
       },
       "wasm": {
-        "instructions": 362957,
-        "mem_bytes": 1211176,
+        "instructions": 362940,
+        "mem_bytes": 1211174,
         "disk_read_entries": 0,
         "memory_read_entries": 5,
         "write_entries": 2,
@@ -79,8 +79,8 @@
         "fee_estimate_stroops": 2210775
       },
       "wasm": {
-        "instructions": 341710,
-        "mem_bytes": 1209563,
+        "instructions": 341693,
+        "mem_bytes": 1209561,
         "disk_read_entries": 0,
         "memory_read_entries": 5,
         "write_entries": 2,
@@ -108,8 +108,8 @@
         "fee_estimate_stroops": 2202552
       },
       "wasm": {
-        "instructions": 362563,
-        "mem_bytes": 1210306,
+        "instructions": 362546,
+        "mem_bytes": 1210304,
         "disk_read_entries": 0,
         "memory_read_entries": 5,
         "write_entries": 2,
@@ -137,8 +137,8 @@
         "fee_estimate_stroops": 18
       },
       "wasm": {
-        "instructions": 327765,
-        "mem_bytes": 1206536,
+        "instructions": 327764,
+        "mem_bytes": 1206534,
         "disk_read_entries": 0,
         "memory_read_entries": 3,
         "write_entries": 0,
@@ -166,8 +166,8 @@
         "fee_estimate_stroops": 12
       },
       "wasm": {
-        "instructions": 312803,
-        "mem_bytes": 1205723,
+        "instructions": 312802,
+        "mem_bytes": 1205721,
         "disk_read_entries": 0,
         "memory_read_entries": 3,
         "write_entries": 0,

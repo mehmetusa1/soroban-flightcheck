@@ -7,7 +7,7 @@ license.workspace = true
 publish = false
 
 [dependencies]
-soroban-sdk = { version = "=29.0.1", features = ["testutils"] }
+soroban-sdk = { version = "=30.0.0", features = ["testutils"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 demo-lab = { path = "../../contracts/demo-lab" }
