@@ -123,6 +123,22 @@ export interface DiffResult {
   rows: DiffRow[];
   failed: boolean;
   wasmSize: { base: number; head: number };
+  /** WASM boyutu değiştiyse ve her ortak fonksiyon pahalandıysa: ortak (modül yükleme) payı ve fonksiyona özgü artışlar. */
+  shared?: { cpuDelta: number; specific: { name: string; cpuDelta: number }[] };
+}
+
+/** Modül büyüyünce her çağrıya binen yükleme maliyetini, fonksiyona özgü artıştan ayırır (yalnızca bilgi). */
+export function sharedModuleCost(rows: DiffRow[], wasmSize: { base: number; head: number }): DiffResult["shared"] {
+  if (wasmSize.base === wasmSize.head) return undefined;
+  const both = rows.filter((r) => r.base && r.head);
+  if (both.length < 3) return undefined;
+  const deltas = both.map((r) => ({ name: r.name, d: r.head!.cpu - r.base!.cpu }));
+  const shared = Math.min(...deltas.map((x) => x.d));
+  if (shared <= 0) return undefined;
+  return {
+    cpuDelta: shared,
+    specific: deltas.filter((x) => x.d - shared > 0).map((x) => ({ name: x.name, cpuDelta: x.d - shared })).sort((a, b) => b.cpuDelta - a.cpuDelta),
+  };
 }
 
 function pct(base: number, head: number): number {
@@ -158,7 +174,8 @@ export function diffSnapshots(base: Snapshot, head: Snapshot, th: Thresholds): D
   const failed = rows.some(
     (r) => r.status === "exceeded" || (r.status === "new" && th.fail_on_new_function),
   );
-  return { rows, failed, wasmSize: { base: base.wasm_size_bytes, head: head.wasm_size_bytes } };
+  const wasmSize = { base: base.wasm_size_bytes, head: head.wasm_size_bytes };
+  return { rows, failed, wasmSize, shared: sharedModuleCost(rows, wasmSize) };
 }
 
 const n = (x: number) => x.toLocaleString("en-US");
@@ -199,6 +216,11 @@ export function renderMarkdown(d: DiffResult, th: Thresholds, meta: { base: stri
   const sizeDelta = d.wasmSize.head - d.wasmSize.base;
   lines.push(`WASM boyutu: ${n(d.wasmSize.base)} → ${n(d.wasmSize.head)} bayt (${sizeDelta >= 0 ? "+" : ""}${n(sizeDelta)}).`);
   lines.push(`Eşikler: CPU +${th.cpu_increase_pct}%, RAM +${th.memory_increase_pct}%.`);
+  if (d.shared) {
+    const top = d.shared.specific.slice(0, 5).map((x) => `\`${x.name}\` +${n(x.cpuDelta)}`).join(", ");
+    lines.push("");
+    lines.push(`ℹ️ Ortak CPU artışı: her fonksiyonda en az +${n(d.shared.cpuDelta)} komut. WASM modülü ${n(Math.abs(sizeDelta))} bayt ${sizeDelta >= 0 ? "büyüdüğü" : "küçüldüğü"} için modül yükleme maliyeti her çağrıya yansır. Bu paydan arındırılmış, fonksiyona özgü artış: ${top || "yok"}.`);
+  }
   lines.push("");
   const bad = d.rows.filter((r) => r.reasons.length);
   lines.push(

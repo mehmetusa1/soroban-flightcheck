@@ -52,3 +52,26 @@ test("mainnet reddedilir, testnet/local geçer", () => {
   assert.doesNotThrow(() => assertNetworkAllowed(cfg, "testnet"));
   assert.doesNotThrow(() => assertNetworkAllowed(cfg, "local"));
 });
+
+import { sharedModuleCost } from "../src/lib.ts";
+import type { DiffRow } from "../src/lib.ts";
+
+const row = (name: string, b: number, h: number): DiffRow => ({
+  name, status: "ok", reasons: [],
+  base: { cpu: b, mem: 1, write_entries: 0, write_bytes: 0 } as never,
+  head: { cpu: h, mem: 1, write_entries: 0, write_bytes: 0 } as never,
+});
+
+test("ortak modül maliyeti: dokunulmayan fonksiyonların sabit artışı ayrılır, özgün artış kalır", () => {
+  const rows = [row("a", 1000, 1100), row("b", 2000, 2100), row("c", 3000, 3100), row("hot", 4000, 4600)];
+  const r = sharedModuleCost(rows, { base: 100, head: 160 })!;
+  assert.equal(r.cpuDelta, 100);
+  assert.deepEqual(r.specific, [{ name: "hot", cpuDelta: 500 }]);
+});
+
+test("ortak modül maliyeti: boyut değişmediyse, az fonksiyon varsa veya biri ucuzladıysa raporlanmaz", () => {
+  const rows = [row("a", 1000, 1100), row("b", 2000, 2100), row("c", 3000, 3100)];
+  assert.equal(sharedModuleCost(rows, { base: 100, head: 100 }), undefined);
+  assert.equal(sharedModuleCost(rows.slice(0, 2), { base: 100, head: 120 }), undefined);
+  assert.equal(sharedModuleCost([...rows, row("fast", 500, 400)], { base: 100, head: 120 }), undefined);
+});
