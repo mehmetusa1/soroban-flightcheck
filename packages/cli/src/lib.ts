@@ -14,7 +14,7 @@ export interface BenchReport {
   sdk: string;
   wasm_file: string;
   wasm_size_bytes: number;
-  scenarios: { function: string; native: BenchResources; wasm: BenchResources }[];
+  scenarios: { function: string; native?: BenchResources; wasm: BenchResources }[];
 }
 
 export interface FnMetrics {

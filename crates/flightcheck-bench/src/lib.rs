@@ -10,6 +10,7 @@ use serde::Serialize;
 use soroban_sdk::testutils::Address as _;
 use soroban_sdk::{Address, Env, IntoVal, Symbol, Val, Vec as SVec};
 
+pub mod generic;
 pub mod ttl;
 
 /// Tek bir çağrının ölçülen kaynakları (soroban-env-host InvocationResources).
@@ -112,6 +113,11 @@ pub fn measure(register: impl Fn(&Env) -> Address, scenario: Scenario) -> Resour
     env.mock_all_auths();
     let id = register(&env);
     scenario(&env, &id);
+    collect(&env)
+}
+
+/// Env üzerindeki SON üst düzey çağrının kaynaklarını toplar.
+pub fn collect(env: &Env) -> Resources {
     let r = env.cost_estimate().resources();
     let fee = env.cost_estimate().fee();
     Resources {

@@ -6,8 +6,11 @@ inputs:
   wasm:
     description: "Path of the compiled contract WASM to measure."
     default: "target/wasm32v1-none/release/demo_lab.wasm"
+  scenarios:
+    description: "JSON file describing the calls to measure (see crates/flightcheck-bench/src/generic.rs). Empty = built-in demo-lab scenarios."
+    default: ""
   snapshot:
-    description: "Snapshot file committed on the base branch."
+    description: "Snapshot file committed on the base branch (used when baseline is 'snapshot', or as a fallback)."
     default: "flightcheck.snapshot.json"
   config:
     description: "FlightCheck config file."
@@ -47,6 +50,16 @@ runs:
       working-directory: ${{ github.action_path }}
       run: npm ci --ignore-scripts --no-audit --no-fund -w packages/core -w packages/cli
 
+    - name: Build the FlightCheck bench tool (from the action, not from your repo)
+      id: tool
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        cargo build --locked -q --release --manifest-path "$ACTION_PATH/Cargo.toml" -p flightcheck-bench
+        echo "bin=$ACTION_PATH/target/release/flightcheck-bench" >> "$GITHUB_OUTPUT"
+
     - name: Measure base branch in the same environment
       id: base
       if: ${{ inputs.baseline == 'build' && github.event_name == 'pull_request' }}
@@ -54,14 +67,19 @@ runs:
       env:
         BASE_REF: ${{ github.base_ref }}
         WASM: ${{ inputs.wasm }}
+        SCEN: ${{ inputs.scenarios }}
+        BENCH: ${{ steps.tool.outputs.bin }}
       run: |
         set -uo pipefail
         if ! [[ "$BASE_REF" =~ ^[A-Za-z0-9._/-]+$ ]] || [[ "$BASE_REF" == -* ]]; then echo "invalid base ref"; exit 0; fi
+        for p in "$WASM" "$SCEN"; do case "$p" in /*|*..*|-*) echo "::error::invalid path input: $p"; exit 1;; esac; done
+        SCEN_ARGS=(); if [ -n "$SCEN" ]; then SCEN_ARGS=(--scenarios "$GITHUB_WORKSPACE/$SCEN"); fi
         rustup target add wasm32v1-none
         git fetch --no-tags --depth=1 origin "$BASE_REF"
         git worktree add --detach "$RUNNER_TEMP/base" "origin/$BASE_REF"
-        # Base may predate the bench crate; in that case fall back to the committed snapshot.
-        if (cd "$RUNNER_TEMP/base" && stellar contract build && cargo run --locked -q --release -p flightcheck-bench -- --wasm "$WASM" --out "$RUNNER_TEMP/base.bench.json"); then
+        # The same bench binary (from the action) measures base and head. If the base cannot be built or
+        # measured (e.g. it predates the contract), fall back to the committed snapshot.
+        if (cd "$RUNNER_TEMP/base" && stellar contract build && "$BENCH" --wasm "$RUNNER_TEMP/base/$WASM" "${SCEN_ARGS[@]}" --out "$RUNNER_TEMP/base.bench.json"); then
           echo "bench=$RUNNER_TEMP/base.bench.json" >> "$GITHUB_OUTPUT"
         else
           echo "::warning::Could not measure the base branch; falling back to the committed snapshot."
@@ -71,13 +89,15 @@ runs:
       shell: bash
       env:
         WASM: ${{ inputs.wasm }}
-        ACTION_PATH: ${{ github.action_path }}
+        SCEN: ${{ inputs.scenarios }}
+        BENCH: ${{ steps.tool.outputs.bin }}
       run: |
         set -euo pipefail
+        for p in "$WASM" "$SCEN"; do case "$p" in /*|*..*|-*) echo "::error::invalid path input: $p"; exit 1;; esac; done
+        SCEN_ARGS=(); if [ -n "$SCEN" ]; then SCEN_ARGS=(--scenarios "$GITHUB_WORKSPACE/$SCEN"); fi
         rustup target add wasm32v1-none
         stellar contract build
-        cargo run --locked -q --release -p flightcheck-bench -- \
-          --wasm "$WASM" --out "$RUNNER_TEMP/head.bench.json"
+        "$BENCH" --wasm "$WASM" "${SCEN_ARGS[@]}" --out "$RUNNER_TEMP/head.bench.json"
 
     - name: Diff against base snapshot
       id: diff
