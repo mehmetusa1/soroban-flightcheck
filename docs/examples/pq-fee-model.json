@@ -1,0 +1,33 @@
+{
+  "network_fee_params": {
+    "fee_rate_per_instructions_increment": 3,
+    "fee_tx_size1_kb": 203,
+    "fee_historical1_kb": 2029
+  },
+  "ed25519": {
+    "size": 976,
+    "instr": 1408618,
+    "cpu": 423,
+    "bw": 194,
+    "hist": 2529,
+    "fee_charged": 9792
+  },
+  "ml_dsa_65": {
+    "size": 4224,
+    "instr": 3455803,
+    "cpu": 1037,
+    "bw": 838,
+    "hist": 8965,
+    "fee_charged": 17486
+  },
+  "delta_fee_charged_actual": 7694,
+  "delta_model": {
+    "cpu": 614,
+    "bandwidth": 644,
+    "historical": 6436,
+    "total": 7694
+  },
+  "model_error_stroops": 0,
+  "share_of_delta_from_size_percent": 92,
+  "caveat": "Model yalnızca iki işlem arasındaki fark içindir; ortak kalemler (taban ücret, ledger girdileri, olaylar) farkı etkilemez. Parametreler ağ yönetişimiyle değişebilir."
+}

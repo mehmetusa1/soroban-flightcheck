@@ -1,0 +1,28 @@
+# PQ laboratuvarı: soroban-sdk 30 (CAP-87 ML-DSA host fonksiyonları) gerektirir.
+# Ana çalışma alanından (soroban-sdk 29) bilerek ayrıdır: mevcut ölçümler değişmesin.
+# DEMO / TESTNET ONLY. Kütüphane denetimi: `ml-dsa` crate'i bağımsız denetlenmemiştir.
+[workspace]
+resolver = "2"
+members = ["account-pq", "account-ed25519", "measure"]
+
+[workspace.package]
+license = "MIT"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+soroban-sdk = "=30.0.0"
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+
+[profile.release-with-logs]
+inherits = "release"
+debug-assertions = true

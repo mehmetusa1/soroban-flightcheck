@@ -1,0 +1,8 @@
+✈️ FlightCheck, imza öncesi analiz
+
+Kaynak hesap : GBZC…J74S
+Çağrı        : CBSP…MNSU.deposit(GBZC…J74S, "5")
+Yetki #1     : kaynak hesap
+   CBSP…MNSU.deposit(GBZC…J74S, "5")
+
+Karar: ✅ Gizli risk bulunmadı (OK)

@@ -1,0 +1,37 @@
+{
+  "network": "testnet",
+  "native_sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "note": "Gerçek __check_auth yolu. DEMO/TESTNET.",
+  "results": [
+    {
+      "label": "ed25519_account",
+      "ok": true,
+      "payload": "91576a4c1e86bd85487c830f811fccdc4b5d77fcf6c6bce5514e14241c47a285",
+      "tx_bytes": 976,
+      "signature_bytes": 64,
+      "min_resource_fee_stroops": 14800,
+      "send_status": "PENDING",
+      "tx_hash": "7af6cc677f3fac521f0a7b70d65882e55f1a694f0144a5048309961687eaff90",
+      "final_status": "SUCCESS",
+      "fee_charged_stroops": 9792
+    },
+    {
+      "label": "ml_dsa_65_account",
+      "ok": true,
+      "payload": "6f08aac648ab883b50809a81d77d50f737d91275ec4d3e7a553828db7d150d09",
+      "tx_bytes": 4224,
+      "signature_bytes": 3309,
+      "min_resource_fee_stroops": 22699,
+      "send_status": "PENDING",
+      "tx_hash": "08c3f22686b3328bb0f2a6656eb8896cfaa27dbba56c74dab9e76a8d62653c39",
+      "final_status": "SUCCESS",
+      "fee_charged_stroops": 17486
+    },
+    {
+      "label": "ml_dsa_65_account_tampered",
+      "ok": false,
+      "stage": "imzalı simülasyon (enforce)",
+      "error": "HostError: Error(Auth, InvalidAction)"
+    }
+  ]
+}

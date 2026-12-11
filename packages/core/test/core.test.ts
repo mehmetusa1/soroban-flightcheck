@@ -1,0 +1,158 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { analyze, decodeTransaction, passphraseFor, renderReport } from "../src/index.ts";
+import { makeCast, scenarioAdminHijack, scenarioCleanSwap, scenarioHiddenDrainer } from "../src/fixtures.ts";
+
+const c = makeCast();
+
+test("senaryo 1: gizli sınırsız approve yakalanır ve BLOCK verir", () => {
+  const tx = decodeTransaction(scenarioHiddenDrainer(c));
+  assert.equal(tx.hostFunction.type, "invoke_contract");
+  assert.equal(tx.auth.length, 1);
+  assert.equal(tx.auth[0]!.root.subs[0]!.fn, "approve");
+  const r = analyze(tx);
+  assert.equal(r.verdict, "block");
+  const f = r.findings.find((x) => x.id === "approve")!;
+  assert.equal(f.severity, "critical");
+  assert.match(f.detail, new RegExp(c.attacker));
+  assert.equal(f.path, "claim > approve");
+});
+
+test("senaryo 2: gizli kod güncellemesi BLOCK verir", () => {
+  const r = analyze(decodeTransaction(scenarioAdminHijack(c)));
+  assert.equal(r.verdict, "block");
+  assert.ok(r.findings.some((x) => x.id === "upgrade" && x.severity === "critical"));
+});
+
+test("senaryo 3: temiz swap OK verir (beklenen havuza iç transfer)", () => {
+  const r = analyze(decodeTransaction(scenarioCleanSwap(c)), { expectedRecipients: [c.pool] });
+  assert.equal(r.verdict, "ok");
+  assert.equal(r.findings.length, 0);
+});
+
+test("beklenmeyen alıcıya iç transfer REVIEW verir", () => {
+  const r = analyze(decodeTransaction(scenarioCleanSwap(c)), { expectedRecipients: [c.attacker] });
+  assert.equal(r.verdict, "review");
+  assert.equal(r.findings[0]!.id, "nested-transfer");
+  assert.equal(r.findings[0]!.severity, "high");
+});
+
+test("bilinen kontrat listesi dışındaki iç çağrı işaretlenir", () => {
+  const r = analyze(decodeTransaction(scenarioCleanSwap(c)), { expectedRecipients: [c.pool], knownContracts: [c.router] });
+  assert.ok(r.findings.some((x) => x.id === "unknown-contract"));
+});
+
+test("uzun ömürlü imza yetkisi, latestLedger verilince işaretlenir", () => {
+  const r = analyze(decodeTransaction(scenarioCleanSwap(c)), { expectedRecipients: [c.pool], latestLedger: 100 });
+  assert.ok(r.findings.some((x) => x.id === "long-lived-auth"));
+});
+
+test("rapor insan diline çevrilir ve kararı içerir", () => {
+  const tx = decodeTransaction(scenarioHiddenDrainer(c));
+  const text = renderReport(tx, analyze(tx));
+  assert.match(text, /BLOCK/);
+  assert.match(text, /approve/);
+  assert.match(text, /└/);
+});
+
+test("mainnet ağı reddedilir", () => {
+  assert.throws(() => passphraseFor("mainnet"), /mainnet/);
+  assert.throws(() => decodeTransaction(scenarioCleanSwap(c), "mainnet"), /desteklenmiyor/);
+});
+
+test("Soroban olmayan işlem anlaşılır hata verir", () => {
+  assert.throws(() => decodeTransaction("AAAA"), Error);
+});
+
+// ---- Gerçek testnet simülasyonundan yakalanan örnekler (docs/examples/lab) ----
+import { readFileSync } from "node:fs";
+import { analyzeWithSimulation } from "../src/index.ts";
+
+const lab = (n: string) => new URL(`../../../docs/examples/lab/${n}`, import.meta.url);
+const realTx = (name: string) => decodeTransaction(readFileSync(lab(`${name}.xdr`), "utf8").trim());
+const realSim = (name: string) => JSON.parse(readFileSync(lab(`${name}.simulation.json`), "utf8"));
+
+test("GERÇEK senaryo 1: SAC approve sınırsız → BLOCK (yetki ağacından)", () => {
+  const r = analyzeWithSimulation(realTx("1-hidden-drainer"), realSim("1-hidden-drainer"));
+  assert.equal(r.verdict, "block");
+  assert.ok(r.findings.some((f) => f.id === "approve" && f.severity === "critical"));
+});
+
+test("GERÇEK senaryo 2: kod değişimi yetki ağacında GÖRÜNMEZ, yalnızca simülasyon yakalar", () => {
+  const tx = realTx("2-admin-hijack");
+  // Kör nokta: yalnızca yetki ağacına bakan analiz bunu kaçırır.
+  assert.equal(analyzeWithSimulation(tx, {}).verdict, "ok");
+  // Simülasyon durum değişikliğiyle yakalanır.
+  const r = analyzeWithSimulation(tx, realSim("2-admin-hijack"));
+  assert.equal(r.verdict, "block");
+  assert.ok(r.findings.some((f) => f.id === "wasm-changed" && f.severity === "critical"));
+});
+
+test("GERÇEK senaryo 3: temiz deposit → OK", () => {
+  const r = analyzeWithSimulation(realTx("3-clean"), realSim("3-clean"));
+  assert.equal(r.verdict, "ok");
+  assert.equal(r.findings.length, 0);
+});
+
+test("işlem karması 64 hex ve belirleyici", () => {
+  const x = scenarioCleanSwap(c);
+  const a = decodeTransaction(x).txHash;
+  assert.match(a, /^[0-9a-f]{64}$/);
+  assert.equal(decodeTransaction(x).txHash, a);
+});
+
+// ---------- post-quantum hazırlık notları ----------
+import { pqReadinessFindings, type AuthEntry } from "../src/index.ts";
+
+const root = { contract: "C", fn: "transfer", args: [], depth: 0, path: "transfer", subs: [] };
+const G = "G" + "A".repeat(55);
+const C = "C" + "B".repeat(55);
+const entry = (address: string, bytes?: number): AuthEntry => ({
+  credential: "address", address, root,
+  signature: bytes === undefined ? { type: "scvVoid" } : { type: "scvBytes", bytes },
+});
+
+test("pq: ML-DSA uzunluklu imza taşıyan kontrat hesabı bilgi notu üretir", () => {
+  for (const [n, alg] of [[2420, "ML-DSA-44"], [3309, "ML-DSA-65"], [4627, "ML-DSA-87"]] as const) {
+    const f = pqReadinessFindings([entry(C, n)]);
+    assert.equal(f.length, 1);
+    assert.equal(f[0]!.id, "pq-contract-account");
+    assert.equal(f[0]!.severity, "info");
+    assert.ok(f[0]!.title.includes(alg));
+  }
+});
+
+test("pq: klasik hesap Ed25519 notu alır; 64 baytlık kontrat imzası Ed25519 sayılır; bilinmeyenler sessizdir", () => {
+  assert.equal(pqReadinessFindings([entry(G)])[0]!.id, "pq-classic-ed25519");
+  assert.equal(pqReadinessFindings([entry(C, 64)])[0]!.id, "pq-contract-account-ed25519");
+  assert.deepEqual(pqReadinessFindings([entry(C)]), []); // henüz imzalanmamış
+  assert.deepEqual(pqReadinessFindings([entry(C, 100)]), []); // tanınmayan uzunluk: iddia yok
+  assert.deepEqual(pqReadinessFindings([{ credential: "source_account", root }]), []);
+});
+
+test("pq: notlar yalnızca istenince eklenir ve kararı değiştirmez", () => {
+  const xdr = scenarioCleanSwap(makeCast());
+  const tx = decodeTransaction(xdr);
+  const plain = analyze(tx);
+  const withPq = analyze(tx, { pqReadiness: true });
+  assert.equal(plain.verdict, withPq.verdict);
+  assert.equal(plain.findings.filter((f) => f.id.startsWith("pq-")).length, 0);
+  assert.ok(withPq.findings.every((f) => f.severity !== "critical" || plain.findings.some((p) => p.id === f.id)));
+});
+
+test("pq: açıkken zarf notu bulunur (info), kapalıyken bulunmaz", () => {
+  const tx = decodeTransaction(scenarioCleanSwap(makeCast()));
+  assert.ok(analyze(tx, { pqReadiness: true }).findings.some((f) => f.id === "pq-envelope-ed25519" && f.severity === "info"));
+  assert.ok(!analyze(tx).findings.some((f) => f.id === "pq-envelope-ed25519"));
+});
+
+test("pq: gerçek testnet işlemleri (ML-DSA-65 ve Ed25519 kontrat hesabı) doğru sınıflandırılır", async () => {
+  const { readFileSync } = await import("node:fs");
+  const load = (n: string) => readFileSync(new URL(`../../../docs/examples/${n}`, import.meta.url), "utf8").trim();
+  const pq = analyze(decodeTransaction(load("pq-signed-ml-dsa.xdr")), { pqReadiness: true });
+  assert.ok(pq.findings.some((f) => f.id === "pq-contract-account" && f.title.includes("ML-DSA-65")));
+  assert.equal(pq.verdict, "ok");
+  const ed = analyze(decodeTransaction(load("pq-signed-ed25519.xdr")), { pqReadiness: true });
+  assert.ok(ed.findings.some((f) => f.id === "pq-contract-account-ed25519"));
+  assert.ok(!ed.findings.some((f) => f.id === "pq-contract-account"));
+});

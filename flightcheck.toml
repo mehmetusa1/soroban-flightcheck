@@ -1,0 +1,14 @@
+# Soroban FlightCheck yapılandırması (örnek, Adım 5'te CLI tarafından okunacak)
+
+[network]
+# DEMO PROJESİ: yalnızca Testnet / yerel (Quickstart) ağ. Mainnet bilerek desteklenmez.
+allowed = ["testnet", "local"]
+
+[thresholds]
+cpu_increase_pct      = 10
+memory_increase_pct   = 15
+fail_on_new_function  = false
+
+[ttl]
+min_days_remaining    = 7
+simulate_days         = [30, 90, 180]

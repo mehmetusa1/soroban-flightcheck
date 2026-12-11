@@ -1,0 +1,12 @@
+{
+  "openssl": "OpenSSL 3.5.4 30 Sep 2025 (Library: OpenSSL 3.5.4 30 Sep 2025)",
+  "results": {
+    "A_rustcrypto_sig_verified_by_openssl": true,
+    "C1_tampered_rustcrypto_sig_rejected_by_openssl": true,
+    "C1b_wrong_context_rejected_by_openssl": true,
+    "openssl_signature_bytes": 3309,
+    "B_openssl_sig_accepted_by_soroban_host": true,
+    "C2_tampered_openssl_sig_rejected_by_soroban_host": true
+  },
+  "all_passed": true
+}

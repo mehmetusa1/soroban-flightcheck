@@ -1,0 +1,17 @@
+[package]
+name = "attack-lab"
+description = "FlightCheck Attack Lab: EDUCATIONAL blind-signing traps (testnet only, worthless assets)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "=29.0.1"
+
+[dev-dependencies]
+soroban-sdk = { version = "=29.0.1", features = ["testutils"] }

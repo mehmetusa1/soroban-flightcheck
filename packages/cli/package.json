@@ -1,0 +1,19 @@
+{
+  "name": "soroban-flightcheck",
+  "version": "0.1.0",
+  "description": "FlightCheck CLI: cost snapshot, PR diff table and CI threshold check for Soroban contracts (demo, testnet only).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "flightcheck": "./src/cli.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test test/lib.test.ts test/comment.test.ts"
+  },
+  "dependencies": {
+    "@flightcheck/core": "0.1.0"
+  }
+}

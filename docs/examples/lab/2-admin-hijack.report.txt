@@ -1,0 +1,9 @@
+✈️ FlightCheck, imza öncesi analiz
+
+Kaynak hesap : GCL5…EZ2Z
+Çağrı        : CC5D…K2Z6.maintenance(GCL5…EZ2Z, "0x141ecd5347df2a672ed37f3a13d86abc545d249afa759e37366e50dd599048e1")
+Yetki #1     : kaynak hesap
+   CC5D…K2Z6.maintenance(GCL5…EZ2Z, "0x141ecd5347df2a672ed37f3a13d86abc545d249afa759e37366e50dd599048e1")
+
+Karar: 🛑 İMZALAMA (BLOCK)
+  [CRITICAL] Kontrat kodu değişiyor (simülasyon): CC5DCXLKNW3TPFD5GWDLAHRPWZYDASIJI7TRCUSMOMSWV5UXCMTAK2Z6 kontratının WASM karması ff8d1880… → 141ecd53… olarak değişiyor. Bu, yetki ağacında görünmeyen bir kod güncellemesidir.

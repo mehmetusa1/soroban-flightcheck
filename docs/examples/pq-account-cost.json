@@ -1,0 +1,7 @@
+{
+  "note": "yerel WASM ölçümü; RPC ~130-150k talimat daha yüksek çıkar; DEMO/TESTNET",
+  "tx_cpu_limit": 400000000,
+  "ml_dsa_65": { "instructions": 2835599, "mem_bytes": 1256885, "percent_of_tx_limit": 0.71, "wasm_bytes": 4149, "public_key_bytes": 1952, "signature_bytes": 3309 },
+  "ed25519":   { "instructions": 1044880, "mem_bytes": 1204349, "percent_of_tx_limit": 0.26, "wasm_bytes": 3990, "public_key_bytes": 32, "signature_bytes": 64 },
+  "ratio_pq_over_ed25519": 2.71
+}

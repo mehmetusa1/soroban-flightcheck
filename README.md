@@ -1,0 +1,82 @@
+# Soroban FlightCheck
+
+> **DEMO / TESTNET ONLY.** Bu proje bir demodur. Mainnet'e çıkarılmaz; tüm ölçümler, kontratlar ve işlemler **Stellar Testnet veya yerel (Quickstart) ağ** üzerindedir. Gerçek fon, gerçek anahtar kullanılmaz.
+
+Soroban için iki parçalı güvenlik aracı:
+
+1. **Geliştirici CI aracı:** derlenmiş WASM üzerinden maliyet ölçümü, PR'da snapshot + diff tablosu, eşik kontrolü, TTL zaman atlama testi.
+2. **İmza öncesi Clear-Signing Firewall:** Soroban XDR / auth ağacı çözümü, Ledger hash doğrulaması, Attack Lab.
+
+Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü).
+
+## Durum
+
+| Adım | İçerik | Durum |
+| :--- | :--- | :--- |
+| 1 | Monorepo iskeleti, MIT lisansı | ✅ |
+| 2 | `contracts/demo-lab` kontratı (4 test, WASM 2.9 KB) | ✅ |
+| 3 | `crates/flightcheck-bench` (WASM ölçümü, `docs/examples/bench-demo-lab.json`) | ✅ |
+| 4 | TTL zaman atlama testi (`flightcheck-bench ttl`, `docs/examples/ttl-time-travel-demo-lab.json`) | ✅ |
+| 5a | snapshot / diff / eşik CLI (`packages/cli`, `docs/examples/pr-diff-example.md`) | ✅ |
+| 5b | GitHub Action + PR yorumu (`action.yml`, yerelde test edildi; GitHub üzerinde henüz çalıştırılmadı) | 🟡 |
+| 5c | Testnet RPC çapraz kontrol (`docs/examples/testnet-crosscheck.json`): TTL ve CPU doğrulandı; `restorePreamble` doğrulaması **2026-12-18 sonrası** (legacy kaydın 7 günlük TTL’i dolunca) | 🟡 |
+| 6a | `@flightcheck/core`: XDR + yetki ağacı çözücü, risk motoru, `flightcheck decode` (9 test; yalnızca sentetik örnek işlemlerle denendi) | ✅ |
+| 6b | Gerçek testnet simülasyonuyla doğrulama + Attack Lab kontratları (`contracts/attack-lab`, `docs/examples/lab`, 12 core testi) | ✅ |
+| 6c | Web arayüzü (`apps/web`: derle `node build.mjs`, sun `node serve.mjs`; gerçek tarayıcıda denendi, ağ erişimi CSP ile kapalı, cihaz karması karşılaştırma alanı) | ✅ |
+| 6d | Ledger imza akışı: cihazsız (simüle cihaz) mod tarayıcıda ve testlerle doğrulandı; gerçek Ledger (WebHID) kodu yazıldı, paket tarayıcıda yükleniyor ama **fiziksel cihazla denenmedi** | 🟡 |
+
+## Yapı
+
+```text
+LICENSE  README.md  Cargo.toml  package.json  flightcheck.toml
+crates/      Rust: flightcheck-bench
+contracts/   Soroban: demo-lab
+packages/    TypeScript: core, cli
+apps/        web (Next.js)
+docs/examples/   gerçek PR diff çıktıları
+.github/workflows/
+```
+
+## Lisans
+
+MIT, bkz. [LICENSE](LICENSE).
+
+## Ledger notları (6d)
+
+- Soroban işlemlerini Ledger'ın Stellar uygulaması ekranda ayrıştıramaz; resmi Stellar CLI de bu işlemlerde **işlem karmasını imzalar**. FlightCheck de aynısını yapar (`signHash`), bu yüzden cihazda **"hash signing" ayarı açık** olmalıdır. Kapalıysa imza istenmeden anlaşılır bir hata verilir.
+- Cihaz yalnızca karmayı gösterir: kullanıcı karmayı FlightCheck'in gösterdiğiyle karşılaştırır. Bu yüzden analiz ve cihaz ekranı birbirine bağlıdır.
+- İmza çevrimdışı üretilir, hiçbir ağa gönderilmez. İşlemin kaynak hesabı imzalayan anahtar değilse ya da yetki girdileri başka adrese aitse arayüz uyarı gösterir (ağda geçersiz olur).
+- Gerçek cihazla denenmedi (geliştiricide fiziksel Ledger yok); cihaz davranışı sahte `Str` nesnesiyle test edildi.
+
+## Post-quantum hazırlık (7)
+
+Araştırma notu: [`docs/research/post-quantum.md`](docs/research/post-quantum.md). Kapsam: **kontrat hesabının yetkilendirmesi** (CAP-0087, ML-DSA). İşlem zarfı Ed25519 kalır; "post-quantum Stellar işlemi" iddiası yoktur.
+
+| Adım | Durum |
+|---|---|
+| 7a `labs/pq`: ML-DSA-65 ve Ed25519 kontrat hesabı (soroban-sdk 30), testler | ✅ ana ağ host fonksiyonuyla yerelde doğrulandı |
+| 7b Gerçek WASM maliyet ölçümü (`docs/examples/pq-account-cost.json`) | ✅ yerel: ML-DSA-65 ≈ 2,84M talimat, Ed25519 ≈ 1,04M (×2,7), işlem sınırının %0,71'i |
+| 7c Analizci: `--pq true` / arayüz kutusu, yalnızca bilgi notları | ✅ 4 yeni test |
+| 7d Testnet: iki kontrat hesabı dağıtıldı; `verify` simülasyonu (`pq-testnet-fee.json`) ve **gerçek `__check_auth` ile imzalı native transfer, zincirde SUCCESS** (`pq-testnet-auth.json`, ham işlemler `pq-signed-*.xdr`) | ✅ bozuk imza `Auth, InvalidAction` ile reddedildi |
+
+**Gerçek gönderilen işlemler (testnet, 1 XLM transfer; ücretler gerçekte tahsil edilen `fee_charged`):**
+
+| Hesap | İşlem boyutu | Ücret (stroop) | Hash |
+|---|---|---|---|
+| Ed25519 kontrat hesabı | 976 bayt | 9.792 | `7af6cc67…ff90` |
+| ML-DSA-65 kontrat hesabı | 4.224 bayt (×4,3) | 17.486 (**×1,79**) | `08c3f226…3c39` |
+
+Ücret artışının nedeni CPU'dan çok imzanın işlemi şişirmesidir (`verify` simülasyonunda CPU ×2,8, işlem boyutu ×13,9, `minResourceFee` ×2,15). Maliyet ağın güncel parametrelerine bağlıdır; mainnet'te farklı olabilir. FlightCheck analizcisi (`--pq true`) gerçek PQ işlemini `ML-DSA-65 imzası (uzunluğa göre)` olarak, Ed25519 hesabı ise `kuantuma dayanıklı değil` olarak bildirir; karar iki işlemde de OK.
+
+Notlar: host fonksiyon maliyet kalibrasyonu henüz kesin değil (CAP-0087), RPC değeri yerelden yaklaşık 130–150 bin talimat yüksek çıkar. Rust `ml-dsa` kütüphanesi bağımsız denetlenmemiştir; yalnızca testnet/demo. Ücret (imza boyutundan gelen) yalnızca RPC simülasyonundan raporlanır, yerel tahmin gösterilmez.
+
+### PQ iddialarının güvenilirliği (7e)
+
+| Zayıf nokta | Ne yaptık | Kanıt |
+|---|---|---|
+| `ml-dsa` kütüphanesi denetlenmemiş | **Bağımsız uygulamayla çapraz doğrulama:** RustCrypto imzası OpenSSL 3.5 ile doğrulandı; OpenSSL imzası Soroban host fonksiyonu tarafından kabul edildi; her iki yönde bozuk imza ve yanlış bağlam reddedildi | `labs/pq/scripts/crosscheck-openssl.mjs`, `docs/examples/pq-openssl-crosscheck.json` (6/6) |
+| Ücret rakamı ağa bağlı | **Ücret modeli:** ağın parametreleriyle (talimat başına 3, KB başına 203 bant, KB başına 2029 tarihçe stroop) iki işlem arasındaki ücret farkı hesaplandı: tahmin 7.694, gerçek 7.694 stroop (**hata 0**). Farkın %92'si boyuttan geliyor. Parametreler değişirse model yeniden çalıştırılır | `labs/pq/scripts/explain-fee.mjs`, `docs/examples/pq-fee-model.json` |
+| Sabit tohumlu test anahtarları | Depoda gizli anahtar kalmadığını denetleyen tarayıcı (Stellar `S…`, PEM, seed cümlesi): 120 dosyada 0 bulgu. Testnet'e dağıtılan hesaplar yalnızca testnet XLM tutar | `npm run check:secrets` |
+| Dar iddia | Analizci notu ve belge, zarfın Ed25519 kaldığını açıkça söyler (testle korunur) | `packages/core/test/core.test.ts` |
+
+Sınırlar: OpenSSL çapraz kontrolü bir **denetim yerine geçmez**; yalnızca RustCrypto'nun standarda uygun çıktı verdiğini ve OpenSSL ile birlikte çalıştığını gösterir. Soroban host'u da aynı RustCrypto kütüphanesini kullandığı için host doğrulaması tek başına bağımsız kanıt sayılmaz; bağımsızlık OpenSSL tarafından gelir.

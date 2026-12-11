@@ -1,0 +1,20 @@
+{
+  "name": "@flightcheck/web",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "FlightCheck Clear-Signing Firewall web UI (static, no build framework, testnet demo).",
+  "scripts": {
+    "build": "node build.mjs",
+    "serve": "node serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "@ledgerhq/hw-app-str": "7.9.0",
+    "@ledgerhq/hw-transport-webhid": "6.36.0",
+    "buffer": "6.0.3"
+  }
+}

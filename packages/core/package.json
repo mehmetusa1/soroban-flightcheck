@@ -1,0 +1,17 @@
+{
+  "name": "@flightcheck/core",
+  "version": "0.1.0",
+  "description": "FlightCheck core: Soroban transaction / auth-tree decoder and risk engine (demo, testnet only).",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test test/core.test.ts test/signer.test.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-base": "15.0.0"
+  }
+}

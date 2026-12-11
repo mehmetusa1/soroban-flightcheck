@@ -1,0 +1,13 @@
+[package]
+name = "flightcheck-bench"
+description = "Measures Soroban contract resource cost on compiled WASM (and native for comparison); emits JSON for FlightCheck snapshot/diff."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+soroban-sdk = { version = "=29.0.1", features = ["testutils"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+demo-lab = { path = "../../contracts/demo-lab" }

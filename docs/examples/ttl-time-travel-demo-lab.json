@@ -1,0 +1,211 @@
+{
+  "tool": "flightcheck-bench ttl",
+  "warn_days": 7,
+  "ledgers_per_day_assumed": 17280,
+  "network_ttl": {
+    "min_persistent_ttl": 120960,
+    "max_entry_ttl": 3110400
+  },
+  "note": "Yerel test ortami suresi dolan entry'yi sessizce canlandirir; durum, kaydedilen live_until ile hesaplanir. Kesin dogrulama: RPC simulateTransaction restorePreamble.",
+  "scenarios": [
+    {
+      "scenario": "legacy_no_maintenance",
+      "description": "deposit_legacy: extend_ttl unutulmuş (lab hatası)",
+      "archived_before_maintenance_days": [],
+      "checkpoints": [
+        {
+          "day": 1,
+          "remaining_ledgers": 103679,
+          "remaining_days": 5.99994212962963,
+          "status": "at_risk"
+        },
+        {
+          "day": 7,
+          "remaining_ledgers": -1,
+          "remaining_days": -0.00005787037037037037,
+          "status": "archived"
+        },
+        {
+          "day": 8,
+          "remaining_ledgers": -17281,
+          "remaining_days": -1.0000578703703704,
+          "status": "archived"
+        },
+        {
+          "day": 30,
+          "remaining_ledgers": -397441,
+          "remaining_days": -23.00005787037037,
+          "status": "archived"
+        },
+        {
+          "day": 31,
+          "remaining_ledgers": -414721,
+          "remaining_days": -24.00005787037037,
+          "status": "archived"
+        },
+        {
+          "day": 90,
+          "remaining_ledgers": -1434241,
+          "remaining_days": -83.00005787037037,
+          "status": "archived"
+        },
+        {
+          "day": 180,
+          "remaining_ledgers": -2989441,
+          "remaining_days": -173.00005787037037,
+          "status": "archived"
+        }
+      ]
+    },
+    {
+      "scenario": "safe_no_maintenance",
+      "description": "deposit: 30 gün uzatır ama kimse bakım yapmazsa 30. günden sonra arşivlenir",
+      "archived_before_maintenance_days": [],
+      "checkpoints": [
+        {
+          "day": 1,
+          "remaining_ledgers": 501120,
+          "remaining_days": 29.0,
+          "status": "ok"
+        },
+        {
+          "day": 7,
+          "remaining_ledgers": 397440,
+          "remaining_days": 23.0,
+          "status": "ok"
+        },
+        {
+          "day": 8,
+          "remaining_ledgers": 380160,
+          "remaining_days": 22.0,
+          "status": "ok"
+        },
+        {
+          "day": 30,
+          "remaining_ledgers": 0,
+          "remaining_days": 0.0,
+          "status": "at_risk"
+        },
+        {
+          "day": 31,
+          "remaining_ledgers": -17280,
+          "remaining_days": -1.0,
+          "status": "archived"
+        },
+        {
+          "day": 90,
+          "remaining_ledgers": -1036800,
+          "remaining_days": -60.0,
+          "status": "archived"
+        },
+        {
+          "day": 180,
+          "remaining_ledgers": -2592000,
+          "remaining_days": -150.0,
+          "status": "archived"
+        }
+      ]
+    },
+    {
+      "scenario": "keeper_too_early_day20",
+      "description": "20. günde extend_ttl çağrılıyor ama kalan süre eşiğin (7 gün) üstünde olduğu için hiçbir şey uzatılmıyor; sonraki bakım çok geç",
+      "archived_before_maintenance_days": [
+        40,
+        80
+      ],
+      "checkpoints": [
+        {
+          "day": 1,
+          "remaining_ledgers": 501120,
+          "remaining_days": 29.0,
+          "status": "ok"
+        },
+        {
+          "day": 7,
+          "remaining_ledgers": 397440,
+          "remaining_days": 23.0,
+          "status": "ok"
+        },
+        {
+          "day": 8,
+          "remaining_ledgers": 380160,
+          "remaining_days": 22.0,
+          "status": "ok"
+        },
+        {
+          "day": 30,
+          "remaining_ledgers": 0,
+          "remaining_days": 0.0,
+          "status": "at_risk"
+        },
+        {
+          "day": 31,
+          "remaining_ledgers": -17280,
+          "remaining_days": -1.0,
+          "status": "archived"
+        },
+        {
+          "day": 90,
+          "remaining_ledgers": 345600,
+          "remaining_days": 20.0,
+          "status": "ok"
+        },
+        {
+          "day": 180,
+          "remaining_ledgers": -1209600,
+          "remaining_days": -70.0,
+          "status": "archived"
+        }
+      ]
+    },
+    {
+      "scenario": "keeper_every_25_days",
+      "description": "deposit + 25 günde bir extend_ttl (kalan süre eşiğin altında olduğu için gerçekten uzatır)",
+      "archived_before_maintenance_days": [],
+      "checkpoints": [
+        {
+          "day": 1,
+          "remaining_ledgers": 501120,
+          "remaining_days": 29.0,
+          "status": "ok"
+        },
+        {
+          "day": 7,
+          "remaining_ledgers": 397440,
+          "remaining_days": 23.0,
+          "status": "ok"
+        },
+        {
+          "day": 8,
+          "remaining_ledgers": 380160,
+          "remaining_days": 22.0,
+          "status": "ok"
+        },
+        {
+          "day": 30,
+          "remaining_ledgers": 432000,
+          "remaining_days": 25.0,
+          "status": "ok"
+        },
+        {
+          "day": 31,
+          "remaining_ledgers": 414720,
+          "remaining_days": 24.0,
+          "status": "ok"
+        },
+        {
+          "day": 90,
+          "remaining_ledgers": 259200,
+          "remaining_days": 15.0,
+          "status": "ok"
+        },
+        {
+          "day": 180,
+          "remaining_ledgers": 432000,
+          "remaining_days": 25.0,
+          "status": "ok"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+✈️ FlightCheck, imza öncesi analiz
+
+Kaynak hesap : GBZC…J74S
+Çağrı        : CC5D…K2Z6.claim(GBZC…J74S, CBM7…IQXJ, GA73…ZQC6)
+Yetki #1     : kaynak hesap
+   CC5D…K2Z6.claim(GBZC…J74S, CBM7…IQXJ, GA73…ZQC6)
+     └ CBM7…IQXJ.approve(GBZC…J74S, GA73…ZQC6, "170141183460469231731687303715884105727", 6294544)
+
+Karar: 🛑 İMZALAMA (BLOCK)
+  [CRITICAL] Sınırsız token harcama yetkisi (approve): iç çağrı (derinlik 1): CBM7RBVV73KGPHXSPQSQXZE7CXNZXIUUAUUB4Q4J36KH4XUAMNQIIQXJ üzerinde harcayıcı GA73OZYLV2ETA7RZFHENNH2QW5J65NENNVV4CPTZIX3Q6RVTQIAQZQC6 için miktar 170141183460469231731687303715884105727. Yetki, imzaladığınız işlemin amacı dışında verilmiş olabilir.

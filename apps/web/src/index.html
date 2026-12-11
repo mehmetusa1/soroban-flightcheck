@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Ağ erişimi tamamen kapalı: veri tarayıcıdan çıkamaz. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Soroban FlightCheck · imza öncesi güvenlik duvarı</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>✈️ Soroban FlightCheck</h1>
+    <p class="tag"><strong>TESTNET DEMO</strong> · Veri bu sayfadan çıkmaz (ağ erişimi kapalı) · Hiçbir şey imzalanmaz</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="in-h">
+      <h2 id="in-h">1. İşlem</h2>
+      <div class="examples" role="group" aria-label="Örnekler"></div>
+
+      <label for="xdr">İşlem XDR (base64)</label>
+      <textarea id="xdr" rows="6" spellcheck="false" placeholder="AAAAAgAAAA…"></textarea>
+
+      <label for="sim">Simülasyon sonucu (JSON, isteğe bağlı: <code>stateChanges</code>)</label>
+      <textarea id="sim" rows="4" spellcheck="false" placeholder='{"stateChanges": [...]}'></textarea>
+
+      <label for="recipients">Beklenen alıcılar (virgülle, isteğe bağlı)</label>
+      <input id="recipients" type="text" spellcheck="false" placeholder="G… veya C… adresleri">
+
+      <label class="inline"><input type="checkbox" id="pq"> Kuantum hazırlık notlarını göster (yalnızca bilgi, karara etki etmez)</label>
+
+      <button id="analyze" type="button">Analiz et</button>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="panel" aria-labelledby="out-h" aria-live="polite">
+      <h2 id="out-h">2. Sonuç</h2>
+      <div id="empty" class="muted">Bir örnek seçin ya da XDR yapıştırıp “Analiz et”e basın.</div>
+      <div id="result" hidden>
+        <div id="verdict" class="verdict"></div>
+
+        <h3>İşlem karması</h3>
+        <p class="hash"><code id="hash"></code></p>
+        <label for="device-hash">Donanım cüzdanında (Ledger) gördüğünüz karma</label>
+        <input id="device-hash" type="text" spellcheck="false" placeholder="Cihaz ekranındaki karmayı yazın (tamamı ya da ilk/son 8 karakter)">
+        <p id="hash-check" class="muted"></p>
+
+        <h3>Çağrı ve yetki ağacı</h3>
+        <div id="tree"></div>
+
+        <h3>Bulgular</h3>
+        <ul id="findings" class="findings"></ul>
+
+        <h3>Ledger ile imza (çevrimdışı, gönderilmez)</h3>
+        <fieldset class="mode">
+          <legend>Cihaz</legend>
+          <label class="inline"><input type="radio" name="mode" value="simulated" checked> Cihazsız (simüle cihaz)</label>
+          <label class="inline"><input type="radio" name="mode" value="ledger"> Gerçek Ledger (USB / WebHID)</label>
+        </fieldset>
+        <button id="connect" type="button" class="ghost">Bağlan</button>
+        <p id="device-info" class="muted">Henüz bağlı değil.</p>
+        <label class="inline"><input type="checkbox" id="accept-risk"> Riski anlıyorum (yalnızca İNCELE kararında geçerli)</label>
+        <button id="sign" type="button" disabled>Cihazda imzala</button>
+        <p id="sign-note" class="muted">BLOCK kararında imza düğmesi kapalıdır. İmza çevrimdışı üretilir, ağa gönderilmez.</p>
+        <div id="device-screen" class="device" hidden></div>
+        <label for="signed" id="signed-label" hidden>İmzalı işlem (XDR)</label>
+        <textarea id="signed" rows="4" readonly spellcheck="false" hidden></textarea>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>FlightCheck bir demodur; yalnızca Stellar Testnet için. Güvenlik tavsiyesi değildir. · stellar-base (Apache-2.0) · MIT lisanslı</p>
+  </footer>
+  <script src="vendor/stellar-base.min.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+{
+  "network": "testnet",
+  "contract": "CBSPWIJXOFFWCP3CZU5WTG6AMIBI24P56AM35Q74RUXGUED25PTOMNSU",
+  "checked_at_ledger": 6194743,
+  "network_settings": {
+    "min_persistent_ttl": 120960,
+    "max_entry_ttl": 3110400,
+    "tx_max_instructions": 400000000,
+    "ledger_close_ms": 5000
+  },
+  "ttl_entries": {
+    "deposit_user": {
+      "live": true,
+      "live_until": 6712803,
+      "remaining_ledgers": 518060,
+      "remaining_days": 29.98
+    },
+    "legacy_user": {
+      "live": true,
+      "live_until": 6315365,
+      "remaining_ledgers": 120622,
+      "remaining_days": 6.98
+    }
+  },
+  "archival_check": {
+    "legacy_balance_simulation_needs_restore": false,
+    "note": "deposit_legacy kaydı ağın min kalıcı TTL'i (7 gün) dolunca arşivlenir; o zaman bu değer true olmalı."
+  },
+  "simulations": {
+    "deposit": {
+      "rpc_instructions": 506503,
+      "local_wasm_instructions": 362957,
+      "difference": 143546,
+      "ratio": 1.395,
+      "min_resource_fee_stroops": 8298,
+      "restore_needed": false
+    },
+    "deposit_legacy": {
+      "rpc_instructions": 489428,
+      "local_wasm_instructions": 341710,
+      "difference": 147718,
+      "ratio": 1.432,
+      "min_resource_fee_stroops": 8328,
+      "restore_needed": false
+    },
+    "withdraw": {
+      "rpc_instructions": 499471,
+      "local_wasm_instructions": 362563,
+      "difference": 136908,
+      "ratio": 1.378,
+      "min_resource_fee_stroops": 8296,
+      "restore_needed": false
+    },
+    "extend_ttl": {
+      "rpc_instructions": 458362,
+      "local_wasm_instructions": 327765,
+      "difference": 130597,
+      "ratio": 1.398,
+      "min_resource_fee_stroops": 6656,
+      "restore_needed": false
+    },
+    "balance": {
+      "rpc_instructions": 450414,
+      "local_wasm_instructions": 312803,
+      "difference": 137611,
+      "ratio": 1.44,
+      "min_resource_fee_stroops": 6690,
+      "restore_needed": false
+    }
+  },
+  "caveat": "RPC talimat sayısı simülasyon payı ve işlem düzeyi yükü içerir; yerel WASM ölçümünden sabit bir miktar yüksektir. Karşılaştırma için oran/fark sabitliğine bakılır."
+}

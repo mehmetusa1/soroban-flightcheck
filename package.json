@@ -1,0 +1,14 @@
+{
+  "name": "soroban-flightcheck-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Soroban FlightCheck: clear-signing pre-flight firewall and developer CI tooling (demo, testnet only).",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "check:secrets": "node scripts/check-secrets.mjs"
+  }
+}

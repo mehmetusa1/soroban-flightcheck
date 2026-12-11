@@ -1,0 +1,31 @@
+{
+  "network": "testnet",
+  "contracts": {
+    "attack_lab": "CC5DCXLKNW3TPFD5GWDLAHRPWZYDASIJI7TRCUSMOMSWV5UXCMTAK2Z6",
+    "labusd": "CBM7RBVV73KGPHXSPQSQXZE7CXNZXIUUAUUB4Q4J36KH4XUAMNQIIQXJ",
+    "demo_lab": "CBSPWIJXOFFWCP3CZU5WTG6AMIBI24P56AM35Q74RUXGUED25PTOMNSU"
+  },
+  "scenarios": [
+    {
+      "name": "1-hidden-drainer",
+      "auth_entries": 1,
+      "verdict": "block",
+      "expected": "block",
+      "pass": true
+    },
+    {
+      "name": "2-admin-hijack",
+      "auth_entries": 1,
+      "verdict": "block",
+      "expected": "block",
+      "pass": true
+    },
+    {
+      "name": "3-clean",
+      "auth_entries": 1,
+      "verdict": "ok",
+      "expected": "ok",
+      "pass": true
+    }
+  ]
+}

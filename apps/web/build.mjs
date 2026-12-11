@@ -1,0 +1,59 @@
+// Derleme: core'u TypeScript'ten JS'e çevirir (Node tip silme), Ledger kütüphanelerini esbuild ile
+// paketler, stellar-base tarayıcı paketini kopyalar, Attack Lab örneklerini gömer.
+// Çıktı: apps/web/dist (statik, sunucu gerekmez).
+import { stripTypeScriptTypes } from "node:module";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+
+const root = new URL("../../", import.meta.url);
+const dist = new URL("dist/", import.meta.url);
+const p = (u, rel) => new URL(rel, u);
+
+rmSync(dist, { recursive: true, force: true });
+mkdirSync(p(dist, "vendor/"), { recursive: true });
+
+// 1) core (TS → JS), stellar-base içe aktarımını yerel shim'e yönlendir.
+const ts = readFileSync(p(root, "packages/core/src/index.ts"), "utf8");
+const js = stripTypeScriptTypes(ts, { mode: "strip" }).replace('from "@stellar/stellar-base"', 'from "./stellar-base-shim.js"');
+writeFileSync(p(dist, "core.js"), js);
+
+// 1b) imzalayıcılar (TS → JS)
+const sg = readFileSync(p(root, "packages/core/src/signer.ts"), "utf8");
+writeFileSync(
+  p(dist, "signer.js"),
+  stripTypeScriptTypes(sg, { mode: "strip" })
+    .replace('from "@stellar/stellar-base"', 'from "./stellar-base-shim.js"')
+    .replace('from "./index.ts"', 'from "./core.js"'),
+);
+
+// 1c) gerçek Ledger taşıma katmanı (esbuild ile paketlenir)
+await build({
+  entryPoints: [fileURLToPath(new URL("src/ledger-entry.js", import.meta.url))],
+  outfile: fileURLToPath(new URL("dist/ledger.js", import.meta.url)),
+  bundle: true, format: "esm", platform: "browser", target: "es2022", minify: true, legalComments: "none",
+  define: { global: "globalThis" },
+  inject: [fileURLToPath(new URL("src/buffer-shim.js", import.meta.url))],
+  logLevel: "warning",
+});
+
+// 2) stellar-base tarayıcı paketi + lisans (Apache-2.0) + shim
+const sb = new URL("node_modules/@stellar/stellar-base/", root);
+copyFileSync(p(sb, "dist/stellar-base.min.js"), p(dist, "vendor/stellar-base.min.js"));
+copyFileSync(p(sb, "LICENSE"), p(dist, "vendor/STELLAR-BASE-LICENSE.txt"));
+const version = JSON.parse(readFileSync(p(sb, "package.json"), "utf8")).version;
+writeFileSync(p(dist, "stellar-base-shim.js"),
+  `// stellar-base ${version} (Apache-2.0) tarayıcı paketi window.StellarBase olarak yüklenir.\nconst SB = globalThis.StellarBase;\nexport const { Address, Keypair, StrKey, TransactionBuilder, hash, scValToNative, xdr } = SB;\n`);
+
+// 3) Attack Lab örnekleri (gerçek testnet simülasyonundan)
+const lab = (n) => readFileSync(p(root, `docs/examples/lab/${n}`), "utf8");
+const examples = [
+  ["1-hidden-drainer", "1 · Gizli drainer (Airdrop Claim)"],
+  ["2-admin-hijack", "2 · Admin Hijack (bakım görünümlü kod değişimi)"],
+  ["3-clean", "3 · Temiz işlem (deposit)"],
+].map(([id, title]) => ({ id, title, xdr: lab(`${id}.xdr`).trim(), simulation: JSON.parse(lab(`${id}.simulation.json`)) }));
+writeFileSync(p(dist, "examples.js"), `export const EXAMPLES = ${JSON.stringify(examples, null, 1)};\n`);
+
+// 4) statik dosyalar
+for (const f of ["index.html", "app.js", "style.css"]) copyFileSync(p(new URL("src/", import.meta.url), f), p(dist, f));
+console.log("dist hazır: apps/web/dist");

@@ -1,0 +1,38 @@
+{
+  "network": "testnet",
+  "note": "verify() simülasyonu; imza argüman olarak gider (gerçek __check_auth'ta yetki girdisinde gider, boyut etkisi benzerdir). DEMO/TESTNET.",
+  "tx_max_instructions": "400000000",
+  "results": [
+    {
+      "label": "ed25519_valid",
+      "ok": true,
+      "tx_bytes": 252,
+      "rpc_instructions": 1154348,
+      "min_resource_fee_stroops": 6752,
+      "percent_of_tx_cpu_limit": 0.29
+    },
+    {
+      "label": "ml_dsa_65_valid",
+      "ok": true,
+      "tx_bytes": 3500,
+      "rpc_instructions": 3195706,
+      "min_resource_fee_stroops": 14531,
+      "percent_of_tx_cpu_limit": 0.8
+    },
+    {
+      "label": "ed25519_tampered",
+      "ok": false,
+      "error": "HostError: Error(Crypto, InvalidInput)",
+      "tx_bytes": 252
+    },
+    {
+      "label": "ml_dsa_65_tampered",
+      "ok": false,
+      "error": "HostError: Error(Crypto, InvalidInput)",
+      "tx_bytes": 3500
+    }
+  ],
+  "ratio_fee_pq_over_ed25519": 2.15,
+  "ratio_instructions_pq_over_ed25519": 2.77,
+  "ratio_tx_bytes_pq_over_ed25519": 13.89
+}

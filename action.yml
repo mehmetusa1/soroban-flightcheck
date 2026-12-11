@@ -1,0 +1,85 @@
+name: "Soroban FlightCheck"
+description: "WASM cost snapshot diff + threshold check for Soroban contracts (demo, testnet only)."
+author: "Soroban FlightCheck contributors"
+
+inputs:
+  wasm:
+    description: "Path of the compiled contract WASM to measure."
+    default: "target/wasm32v1-none/release/demo_lab.wasm"
+  snapshot:
+    description: "Snapshot file committed on the base branch."
+    default: "flightcheck.snapshot.json"
+  config:
+    description: "FlightCheck config file."
+    default: "flightcheck.toml"
+  comment:
+    description: "Post/update the diff table as a PR comment."
+    default: "true"
+  fail-on-threshold:
+    description: "Fail the job if a threshold is exceeded."
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version: "22"
+
+    - name: Install stellar-cli (pinned, checksum verified)
+      shell: bash
+      env:
+        STELLAR_URL: https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz
+        STELLAR_SHA256: 48c70074020e09af0a3ebbd2bf62d53c9aec47935e49a112d3cd90fb4e37658f
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/stellar-bin"
+        curl -fsSL "$STELLAR_URL" -o "$RUNNER_TEMP/stellar.tar.gz"
+        echo "$STELLAR_SHA256  $RUNNER_TEMP/stellar.tar.gz" | sha256sum -c -
+        tar -xzf "$RUNNER_TEMP/stellar.tar.gz" -C "$RUNNER_TEMP/stellar-bin" stellar
+        echo "$RUNNER_TEMP/stellar-bin" >> "$GITHUB_PATH"
+
+    - name: Build contract and measure on WASM
+      shell: bash
+      env:
+        WASM: ${{ inputs.wasm }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        rustup target add wasm32v1-none
+        stellar contract build
+        cargo run --locked -q --release -p flightcheck-bench -- \
+          --wasm "$WASM" --out "$RUNNER_TEMP/head.bench.json"
+
+    - name: Diff against base snapshot
+      id: diff
+      shell: bash
+      env:
+        BASE_REF: ${{ github.base_ref }}
+        SNAPSHOT_PATH: ${{ inputs.snapshot }}
+        CONFIG_PATH: ${{ inputs.config }}
+        HEAD_BENCH: ${{ runner.temp }}/head.bench.json
+        OUT_MD: ${{ runner.temp }}/flightcheck-diff.md
+        CLI: ${{ github.action_path }}/packages/cli/src/cli.ts
+      run: bash "${{ github.action_path }}/packages/cli/scripts/pr-check.sh"
+
+    - name: Publish diff
+      shell: bash
+      env:
+        COMMENT: ${{ inputs.comment }}
+        MD: ${{ runner.temp }}/flightcheck-diff.md
+        COMMENT_JS: ${{ github.action_path }}/packages/cli/src/comment.ts
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        cat "$MD" >> "$GITHUB_STEP_SUMMARY"
+        if [ "$COMMENT" = "true" ]; then node "$COMMENT_JS" --md "$MD"; fi
+
+    - name: Enforce thresholds
+      shell: bash
+      env:
+        STATUS: ${{ steps.diff.outputs.status }}
+        FAIL: ${{ inputs.fail-on-threshold }}
+      run: |
+        echo "FlightCheck status: $STATUS"
+        if [ "$STATUS" = "error" ]; then exit 1; fi
+        if [ "$STATUS" = "fail" ] && [ "$FAIL" = "true" ]; then exit 1; fi
