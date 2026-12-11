@@ -39,6 +39,11 @@ runs:
         tar -xzf "$RUNNER_TEMP/stellar.tar.gz" -C "$RUNNER_TEMP/stellar-bin" stellar
         echo "$RUNNER_TEMP/stellar-bin" >> "$GITHUB_PATH"
 
+    - name: Install JS dependencies (only the packages the CLI needs, no install scripts)
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --ignore-scripts --no-audit --no-fund -w packages/core -w packages/cli
+
     - name: Build contract and measure on WASM
       shell: bash
       env:
@@ -71,6 +76,10 @@ runs:
         COMMENT_JS: ${{ github.action_path }}/packages/cli/src/comment.ts
         GITHUB_TOKEN: ${{ github.token }}
       run: |
+        if [ ! -f "$MD" ]; then
+          echo "FlightCheck: no report was generated (see the diff step log)." | tee -a "$GITHUB_STEP_SUMMARY"
+          exit 0 # the enforce step fails the job with the real status
+        fi
         cat "$MD" >> "$GITHUB_STEP_SUMMARY"
         if [ "$COMMENT" = "true" ]; then node "$COMMENT_JS" --md "$MD"; fi
 
