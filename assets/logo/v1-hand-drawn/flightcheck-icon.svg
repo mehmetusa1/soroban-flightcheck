@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="Soroban FlightCheck">
+  <title>Soroban FlightCheck</title>
+  <rect width="256" height="256" rx="58" fill="#a82a55"/>
+    <path d="M52 146 L96 190 L156 124" fill="none" stroke="#f3e9d2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M226 44 L146 72 L174 98 L166 142 Z" fill="#f3e9d2" stroke="#f3e9d2" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M174 98 L226 44" stroke="#a82a55" stroke-width="6" stroke-linecap="round"/>
+    <path d="M40 92 H72 M26 118 H50" stroke="#f3e9d2" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+</svg>
