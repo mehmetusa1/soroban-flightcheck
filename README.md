@@ -88,3 +88,31 @@ Sınırlar: OpenSSL çapraz kontrolü bir **denetim yerine geçmez**; yalnızca 
 - **Dokunulmayan fonksiyonlar neden hâlâ pahalanıyor (gürültü değil):** Aynı ortamda bile dokunulmayan 5 fonksiyonun hepsi **tam olarak +13.153 komut** arttı. WASM modülü 67 bayt büyüyünce modül yükleme maliyeti her çağrıya binmektedir. Rapor artık bu ortak payı (`en az +N komut`) fonksiyona özgü artıştan ayırır: örnekte `deposit` için özgün artış +191.566 komut. Eşik kararı toplam yüzdeye göre kalır, ayrım yalnızca bilgidir.
 - **Yorum güncelleme:** Aynı PR'da yeniden çalışınca yorum çoğalmadı (1 yorum).
 - Kapsam: Action şu an `demo-lab` kontratına özeldir (bench senaryoları sabit); genel kontratlar için bench senaryolarının genelleştirilmesi gerekir.
+
+## Kendi kontratınızda kullanım (genel senaryo modu)
+
+Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-bench` crate'i gerekmez. Neyin ölçüleceğini bir JSON dosyası söyler:
+
+```json
+{
+  "scenarios": [
+    { "function": "deposit",
+      "setup": [ { "fn": "init", "args": [ { "address": "admin" } ] } ],
+      "call":  { "fn": "deposit", "args": [ { "address": "user" }, { "i128": "100" } ] } }
+  ]
+}
+```
+
+- `setup` çağrıları ölçülmez; **`call` (son çağrı) ölçülür**. Çağrı başarısız olursa araç nedenini yazıp durur.
+- Argümanlar tek anahtarlı nesnedir: `address` (aynı ad = aynı adres), `self` (kontratın kendi adresi), `i128 u128 i64 u64 i32 u32` (sayı ya da metin), `bool`, `symbol`, `string`, `bytes` (hex), `vec` (iç içe), `void`. Başka tür gerekirse araç "bilinmeyen argüman türü" der.
+- İsteğe bağlı `"constructor": [ ... ]` kontratın `__constructor` argümanlarını verir.
+- Doğrulama: `scenarios/demo-lab.json` ile ölçülen 6 senaryonun sonuçları, aracın yerleşik senaryolarıyla **birebir aynıdır** (talimat, bellek, yazma).
+
+```yaml
+- uses: mehmetusa1/soroban-flightcheck@main   # yayınlanınca sabit bir SHA ile
+  with:
+    wasm: target/wasm32v1-none/release/my_contract.wasm
+    scenarios: scenarios/my-contract.json
+```
+
+Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 29) yapılır; protokol 30 gerektiren host fonksiyonlarını (ör. ML-DSA) kullanan kontratlar bu host'ta çalışmaz. Karmaşık yapı (struct/map) argümanları şimdilik desteklenmez. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.
