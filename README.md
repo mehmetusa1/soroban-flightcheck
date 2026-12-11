@@ -18,7 +18,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü).
 | 3 | `crates/flightcheck-bench` (WASM ölçümü, `docs/examples/bench-demo-lab.json`) | ✅ |
 | 4 | TTL zaman atlama testi (`flightcheck-bench ttl`, `docs/examples/ttl-time-travel-demo-lab.json`) | ✅ |
 | 5a | snapshot / diff / eşik CLI (`packages/cli`, `docs/examples/pr-diff-example.md`) | ✅ |
-| 5b | GitHub Action + PR yorumu (`action.yml`, yerelde test edildi; GitHub üzerinde henüz çalıştırılmadı) | 🟡 |
+| 5b | GitHub Action + PR yorumu (`action.yml`): **GitHub'da gerçek PR üzerinde çalıştırıldı** (özel test deposu): tablo yorumu düştü, `deposit` +%55,1 ile eşiği aştı ve kontrol başarısız oldu, yeniden çalışınca yorum çoğalmadı | ✅ |
 | 5c | Testnet RPC çapraz kontrol (`docs/examples/testnet-crosscheck.json`): TTL ve CPU doğrulandı; `restorePreamble` doğrulaması **2026-12-18 sonrası** (legacy kaydın 7 günlük TTL’i dolunca) | 🟡 |
 | 6a | `@flightcheck/core`: XDR + yetki ağacı çözücü, risk motoru, `flightcheck decode` (9 test; yalnızca sentetik örnek işlemlerle denendi) | ✅ |
 | 6b | Gerçek testnet simülasyonuyla doğrulama + Attack Lab kontratları (`contracts/attack-lab`, `docs/examples/lab`, 12 core testi) | ✅ |
@@ -80,3 +80,10 @@ Notlar: host fonksiyon maliyet kalibrasyonu henüz kesin değil (CAP-0087), RPC 
 | Dar iddia | Analizci notu ve belge, zarfın Ed25519 kaldığını açıkça söyler (testle korunur) | `packages/core/test/core.test.ts` |
 
 Sınırlar: OpenSSL çapraz kontrolü bir **denetim yerine geçmez**; yalnızca RustCrypto'nun standarda uygun çıktı verdiğini ve OpenSSL ile birlikte çalıştığını gösterir. Soroban host'u da aynı RustCrypto kütüphanesini kullandığı için host doğrulaması tek başına bağımsız kanıt sayılmaz; bağımsızlık OpenSSL tarafından gelir.
+
+### GitHub Action: ilk gerçek çalıştırmadan çıkan dersler (5b)
+
+- **Gerçek hata bulundu ve düzeltildi:** CLI `@flightcheck/core`'a bağlı; CI'da bağımlılıklar kurulmadığı için ilk çalıştırma düştü. Yerelde `node_modules` hazır olduğu için fark edilmemişti. Artık Action `npm ci --ignore-scripts` ile yalnızca gereken iki paketi kurar. Rapor dosyası üretilemezse de iş, gerçek durumla (`status=error`) başarısız olur.
+- **Ölçüm gürültüsü:** Baseline Windows'ta, PR ölçümü GitHub'ın Linux ortamında derlendi. Dokunulmayan fonksiyonlar bile +%2,4–2,7 farklı çıktı (örn. `balance` 312.803 → 321.147). Bu, derleyici/araç zinciri farkıdır ve %10 eşiğin altında kaldı. **Öneri:** baseline'ı da aynı CI ortamında üretin; aksi halde eşiği bu gürültünün üstünde tutun.
+- **Yorum güncelleme:** Aynı PR'da yeniden çalışınca yorum çoğalmadı (1 yorum).
+- Kapsam: Action şu an `demo-lab` kontratına özeldir (bench senaryoları sabit); genel kontratlar için bench senaryolarının genelleştirilmesi gerekir.
