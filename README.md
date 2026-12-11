@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo/flightcheck-logo.png" alt="Soroban FlightCheck" width="520"></p>
+
 # Soroban FlightCheck
 
 > **DEMO / TESTNET ONLY.** Bu proje bir demodur. Mainnet'e çıkarılmaz; tüm ölçümler, kontratlar ve işlemler **Stellar Testnet veya yerel (Quickstart) ağ** üzerindedir. Gerçek fon, gerçek anahtar kullanılmaz.

@@ -24,7 +24,7 @@ html::before { width: 44vmax; height: 11vmax; top: 38vh; right: -12vmax; transfo
 
 header, main, footer { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
 header { padding-top: 34px; }
-.arrows { margin-bottom: 10px; font: 700 2.4rem/1 var(--display); letter-spacing: .08em; color: var(--berry); }
+.brand-mark { display: block; width: 84px; height: 84px; margin-bottom: 14px; }
 h1 { margin: 2px 0 10px; line-height: 1; font-weight: 400; }
 h1 .kicker { display: block; font: 700 1.05rem/1 var(--body); letter-spacing: .72em; text-transform: uppercase; color: var(--berry); margin-bottom: 22px; }
 h1 .big { display: block; text-transform: uppercase; font: 400 clamp(3.6rem, 12vw, 8.5rem)/.92 var(--display); letter-spacing: .01em; color: var(--berry); }
