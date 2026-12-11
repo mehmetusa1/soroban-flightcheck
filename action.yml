@@ -12,6 +12,9 @@ inputs:
   config:
     description: "FlightCheck config file."
     default: "flightcheck.toml"
+  baseline:
+    description: "How to get the baseline: 'build' re-measures the base branch in this same environment (no compiler noise); 'snapshot' uses the committed snapshot file."
+    default: "build"
   comment:
     description: "Post/update the diff table as a PR comment."
     default: "true"
@@ -44,6 +47,26 @@ runs:
       working-directory: ${{ github.action_path }}
       run: npm ci --ignore-scripts --no-audit --no-fund -w packages/core -w packages/cli
 
+    - name: Measure base branch in the same environment
+      id: base
+      if: ${{ inputs.baseline == 'build' && github.event_name == 'pull_request' }}
+      shell: bash
+      env:
+        BASE_REF: ${{ github.base_ref }}
+        WASM: ${{ inputs.wasm }}
+      run: |
+        set -uo pipefail
+        if ! [[ "$BASE_REF" =~ ^[A-Za-z0-9._/-]+$ ]] || [[ "$BASE_REF" == -* ]]; then echo "invalid base ref"; exit 0; fi
+        rustup target add wasm32v1-none
+        git fetch --no-tags --depth=1 origin "$BASE_REF"
+        git worktree add --detach "$RUNNER_TEMP/base" "origin/$BASE_REF"
+        # Base may predate the bench crate; in that case fall back to the committed snapshot.
+        if (cd "$RUNNER_TEMP/base" && stellar contract build && cargo run --locked -q --release -p flightcheck-bench -- --wasm "$WASM" --out "$RUNNER_TEMP/base.bench.json"); then
+          echo "bench=$RUNNER_TEMP/base.bench.json" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::Could not measure the base branch; falling back to the committed snapshot."
+        fi
+
     - name: Build contract and measure on WASM
       shell: bash
       env:
@@ -64,6 +87,7 @@ runs:
         SNAPSHOT_PATH: ${{ inputs.snapshot }}
         CONFIG_PATH: ${{ inputs.config }}
         HEAD_BENCH: ${{ runner.temp }}/head.bench.json
+        BASE_BENCH: ${{ steps.base.outputs.bench }}
         OUT_MD: ${{ runner.temp }}/flightcheck-diff.md
         CLI: ${{ github.action_path }}/packages/cli/src/cli.ts
       run: bash "${{ github.action_path }}/packages/cli/scripts/pr-check.sh"
