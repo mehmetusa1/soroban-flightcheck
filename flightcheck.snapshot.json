@@ -1,46 +1,46 @@
 {
   "version": 1,
-  "sdk": "soroban-sdk 29.0.1",
-  "wasm_size_bytes": 2963,
+  "sdk": "soroban-sdk 30.0.0",
+  "wasm_size_bytes": 2915,
   "functions": {
     "init": {
-      "cpu": 321265,
-      "mem": 1206601,
+      "cpu": 321232,
+      "mem": 1206599,
       "read_entries": 2,
       "write_entries": 1,
       "write_bytes": 176
     },
     "deposit": {
-      "cpu": 362957,
-      "mem": 1211176,
+      "cpu": 362940,
+      "mem": 1211174,
       "read_entries": 5,
       "write_entries": 2,
       "write_bytes": 216
     },
     "deposit_legacy": {
-      "cpu": 341710,
-      "mem": 1209563,
+      "cpu": 341693,
+      "mem": 1209561,
       "read_entries": 5,
       "write_entries": 2,
       "write_bytes": 216
     },
     "withdraw": {
-      "cpu": 362563,
-      "mem": 1210306,
+      "cpu": 362546,
+      "mem": 1210304,
       "read_entries": 5,
       "write_entries": 2,
       "write_bytes": 216
     },
     "extend_ttl": {
-      "cpu": 327765,
-      "mem": 1206536,
+      "cpu": 327764,
+      "mem": 1206534,
       "read_entries": 3,
       "write_entries": 0,
       "write_bytes": 0
     },
     "balance": {
-      "cpu": 312803,
-      "mem": 1205723,
+      "cpu": 312802,
+      "mem": 1205721,
       "read_entries": 3,
       "write_entries": 0,
       "write_bytes": 0

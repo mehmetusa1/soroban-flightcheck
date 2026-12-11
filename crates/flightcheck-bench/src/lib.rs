@@ -147,7 +147,7 @@ pub fn run_demo_lab(wasm: &[u8], wasm_file: &str) -> BenchReport {
         .collect();
     BenchReport {
         tool: "flightcheck-bench",
-        sdk: "soroban-sdk 29.0.1",
+        sdk: "soroban-sdk 30.0.0",
         network_policy: "testnet/local only (no network access performed)",
         wasm_file: wasm_file.to_string(),
         wasm_size_bytes: wasm.len(),

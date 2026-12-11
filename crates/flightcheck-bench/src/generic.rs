@@ -134,7 +134,7 @@ pub fn run(wasm: &[u8], wasm_file: &str, spec: &Value) -> Result<GenericReport, 
     }
     Ok(GenericReport {
         tool: "flightcheck-bench",
-        sdk: "soroban-sdk 29.0.1 (host)",
+        sdk: "soroban-sdk 30.0.0 (host)",
         network_policy: "local-only (no network access)",
         wasm_file: wasm_file.to_string(),
         wasm_size_bytes: wasm.len(),
