@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 260" role="img" aria-label="Soroban FlightCheck">
+  <title>Soroban FlightCheck</title>
+  <g transform="translate(10 2)">
+    <rect width="256" height="256" rx="58" fill="#f3e9d2"/>
+    <path d="M52 146 L96 190 L156 124" fill="none" stroke="#a82a55" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M226 44 L146 72 L174 98 L166 142 Z" fill="#a82a55" stroke="#a82a55" stroke-width="8" stroke-linejoin="round"/>
+    <path d="M174 98 L226 44" stroke="#f3e9d2" stroke-width="6" stroke-linecap="round"/>
+    <path d="M40 92 H72 M26 118 H50" stroke="#a82a55" stroke-width="10" stroke-linecap="round" opacity=".55"/>
+  </g>
+  <text x="304" y="88" font-family="'Josefin Sans','Trebuchet MS','Segoe UI',Arial,sans-serif" font-size="34" font-weight="700" letter-spacing="19" fill="#f3e9d2">SOROBAN</text>
+  <text x="298" y="214" font-family="'Bebas Neue',Anton,Oswald,Impact,'Haettenschweiler','Arial Narrow',sans-serif" font-size="132" letter-spacing="2" fill="#f3e9d2" textLength="560" lengthAdjust="spacingAndGlyphs">FLIGHTCHECK</text>
+</svg>
