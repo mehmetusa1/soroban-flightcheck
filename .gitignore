@@ -1,23 +1,22 @@
-# Rust
-target/
-Cargo.lock.bak
 
 # Node
-node_modules/
-dist/
-.next/
-*.tsbuildinfo
-
+# OS / editor
+# Rust
 # Secrets: asla commit etme
+*.key
+*.secret
+*.tsbuildinfo
+.DS_Store
 .env
 .env.*
-*.secret
-*.key
-secret*.txt
-.stellar/
-
-# OS / editor
-.DS_Store
-Thumbs.db
-.vscode/
 .idea/
+.next/
+.stellar/
+.vscode/
+Cargo.lock.bak
+Thumbs.db
+dist/
+node_modules/
+secret*.txt
+target/
+packages/cli/LICENSE

@@ -1,19 +1,41 @@
 {
   "name": "soroban-flightcheck",
   "version": "0.1.0",
-  "description": "FlightCheck CLI: cost snapshot, PR diff table and CI threshold check for Soroban contracts (demo, testnet only).",
+  "description": "FlightCheck CLI: Soroban transaction/auth analyzer plus cost snapshot, PR diff and CI threshold check (demo, testnet only).",
   "license": "MIT",
   "type": "module",
   "bin": {
-    "flightcheck": "./src/cli.ts"
+    "flightcheck": "./dist/cli.js"
   },
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test test/lib.test.ts test/comment.test.ts"
+    "test": "node --test test/lib.test.ts test/comment.test.ts",
+    "build": "node build.mjs",
+    "prepack": "node build.mjs"
   },
   "dependencies": {
-    "@flightcheck/core": "0.1.0"
+    "@stellar/stellar-base": "15.0.0"
+  },
+  "files": [
+    "dist/cli.js",
+    "LICENSE",
+    "README.md"
+  ],
+  "devDependencies": {
+    "@flightcheck/core": "0.1.0",
+    "esbuild": "0.28.2"
+  },
+  "keywords": [
+    "soroban",
+    "stellar",
+    "ci",
+    "gas",
+    "cost"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mehmetusa1/soroban-flightcheck.git"
   }
 }
