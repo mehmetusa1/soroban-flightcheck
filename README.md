@@ -7,7 +7,20 @@ Soroban için iki parçalı güvenlik aracı:
 1. **Geliştirici CI aracı:** derlenmiş WASM üzerinden maliyet ölçümü, PR'da snapshot + diff tablosu, eşik kontrolü, TTL zaman atlama testi.
 2. **İmza öncesi Clear-Signing Firewall:** Soroban XDR / auth ağacı çözümü, Ledger hash doğrulaması, Attack Lab.
 
-Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü).
+**Canlı demo (tarayıcıda, kurulum yok):** https://mehmetusa1.github.io/soroban-flightcheck/ — sayfanın ağ erişimi kapalıdır, yapıştırdığınız veri sayfadan çıkmaz, hiçbir şey imzalanmaz.
+
+![FlightCheck demo: gizli drainer işlemi İMZALAMA kararı alır, temiz işlem geçer](docs/demo/flightcheck-demo.gif)
+
+*Yukarıda: "Gizli drainer" örneği sınırsız token harcama yetkisi (approve) yüzünden **İMZALAMA** kararı alır; temiz bir `deposit` işlemi geçer. Demo konuşma metni: [docs/demo/DEMO.md](docs/demo/DEMO.md).*
+
+## Bilmeniz gerekenler (dürüst durum)
+
+- **Gerçek Ledger cihazıyla denenmedi.** İmza akışı simüle cihazla ve testlerle doğrulandı; WebHID kodu yazıldı ama fiziksel cihaz yok.
+- **Ölçümler yerel Soroban host'u ve testnet RPC'dir;** ana ağ ücretleri ölçülmedi. Ücret rakamı yalnızca RPC'den okunmalıdır.
+- **`restorePreamble` (arşivlenmiş kaydın geri yüklenmesi) henüz doğrulanmadı;** legacy kaydın TTL'i 2026-12-18'de dolunca denenecek.
+- npm paketi hazırlandı ama **yayınlanmadı**.
+
+Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur).
 
 ## Durum
 
