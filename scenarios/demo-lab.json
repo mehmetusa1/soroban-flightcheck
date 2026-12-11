@@ -1,0 +1,20 @@
+{
+  "scenarios": [
+    { "function": "init", "call": { "fn": "init", "args": [ { "address": "admin" } ] } },
+    { "function": "deposit",
+      "setup": [ { "fn": "init", "args": [ { "address": "admin" } ] } ],
+      "call": { "fn": "deposit", "args": [ { "address": "user" }, { "i128": "100" } ] } },
+    { "function": "deposit_legacy",
+      "setup": [ { "fn": "init", "args": [ { "address": "admin" } ] } ],
+      "call": { "fn": "deposit_legacy", "args": [ { "address": "user" }, { "i128": "100" } ] } },
+    { "function": "withdraw",
+      "setup": [ { "fn": "init", "args": [ { "address": "admin" } ] }, { "fn": "deposit", "args": [ { "address": "user" }, { "i128": "100" } ] } ],
+      "call": { "fn": "withdraw", "args": [ { "address": "user" }, { "i128": "40" } ] } },
+    { "function": "extend_ttl",
+      "setup": [ { "fn": "init", "args": [ { "address": "admin" } ] }, { "fn": "deposit", "args": [ { "address": "user" }, { "i128": "100" } ] } ],
+      "call": { "fn": "extend_ttl", "args": [ { "address": "user" } ] } },
+    { "function": "balance",
+      "setup": [ { "fn": "init", "args": [ { "address": "admin" } ] }, { "fn": "deposit", "args": [ { "address": "user" }, { "i128": "100" } ] } ],
+      "call": { "fn": "balance", "args": [ { "address": "user" } ] } }
+  ]
+}
