@@ -24,6 +24,8 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü).
 | 6b | Gerçek testnet simülasyonuyla doğrulama + Attack Lab kontratları (`contracts/attack-lab`, `docs/examples/lab`, 12 core testi) | ✅ |
 | 6c | Web arayüzü (`apps/web`: derle `node build.mjs`, sun `node serve.mjs`; gerçek tarayıcıda denendi, ağ erişimi CSP ile kapalı, cihaz karması karşılaştırma alanı) | ✅ |
 | 6d | Ledger imza akışı: cihazsız (simüle cihaz) mod tarayıcıda ve testlerle doğrulandı; gerçek Ledger (WebHID) kodu yazıldı, paket tarayıcıda yükleniyor ama **fiziksel cihazla denenmedi** | 🟡 |
+| 5d | Genel senaryo modu (JSON ile herhangi bir WASM'ı ölç) + Action'ın ölçüm aracını kendi klasöründen derlemesi | ✅ yerelde ve GitHub'da denendi |
+| 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.md`) | ✅ tek kontrat; çıkarımlar raporda işaretli |
 
 ## Yapı
 
@@ -115,4 +117,4 @@ Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-be
     scenarios: scenarios/my-contract.json
 ```
 
-Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 29) yapılır; protokol 30 gerektiren host fonksiyonlarını (ör. ML-DSA) kullanan kontratlar bu host'ta çalışmaz. Karmaşık yapı (struct/map) argümanları şimdilik desteklenmez. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.
+Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 30) yapılır; bu sürümün host'u daha yeni bir protokol gerektiren kontratları reddeder (SDK 29 host'u SDK 30 ile derlenmiş kontratı bu yüzden reddetti). Yan kontrat (başka bir kontratı çağıran) senaryoları henüz desteklenmiyor. Karmaşık yapı (struct/map) argümanları şimdilik desteklenmez. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.
