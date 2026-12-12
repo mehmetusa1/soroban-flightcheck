@@ -36,6 +36,5 @@
 4. **Ücretin büyük kısmı CPU'dan değil, yeni kayıt oluşturmaktan gelmiş görünüyor:** `transfer` ücreti alıcının bakiye kaydı yokken **197.747**, kaydı varken **10.706** stroop (aynı çağrı, aynı kontrat). ~187 bin stroop'luk fark, alıcı için yeni kalıcı kayıt oluşmasıyla birlikte ortadan kalktı (bu bir çıkarımdır: tek değişen, alıcıya 1 birim mint edilmesiydi; ücret kalemleri ayrıştırılmadı). Yerel ücret tahmini bu yüzden raporlanmaz; ücret yalnızca RPC'den okunmalıdır.
 
 ## 4) Sınırlar
-- Yalnızca tek kontrat ölçüldü. `liquidity_pool` gibi başka bir token kontratını çağıran kontratlar için senaryo modu henüz yan kontrat kaydetmeyi desteklemiyor (ölçülemedi).
-- Karmaşık yapı (struct/map) argümanları desteklenmiyor.
+- Yalnızca tek kontrat ölçüldü. `liquidity_pool` gibi başka bir token kontratını çağıran kontratlar için senaryo modu bu rapor hazırlanırken yan kontrat kaydetmeyi desteklemiyordu. **Güncelleme:** yan kontratlar ve struct/map/enum argümanları artık destekleniyor (küçük bir test kontratıyla denendi), ama `liquidity_pool` ölçümü yapılmadı; bu yüzden raporda hâlâ yok.
 - Testnet'e dağıtım ve çağrılar değersiz testnet parasıyla yapıldı; mainnete dokunulmadı.

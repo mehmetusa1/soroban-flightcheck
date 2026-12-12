@@ -1,0 +1,17 @@
+[package]
+name = "arg-lab"
+description = "FlightCheck test contract: struct, map and enum arguments and a cross-contract call (testnet/local only)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = "=30.0.0"
+
+[dev-dependencies]
+soroban-sdk = { version = "=30.0.0", features = ["testutils"] }

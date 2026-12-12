@@ -43,6 +43,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 | 6c | Web arayüzü (`apps/web`: derle `node build.mjs`, sun `node serve.mjs`; gerçek tarayıcıda denendi, ağ erişimi CSP ile kapalı, cihaz karması karşılaştırma alanı) | ✅ |
 | 6d | Ledger imza akışı: cihazsız (simüle cihaz) mod tarayıcıda ve testlerle doğrulandı; gerçek Ledger (WebHID) kodu yazıldı, paket tarayıcıda yükleniyor ama **fiziksel cihazla denenmedi** | 🟡 |
 | 5d | Genel senaryo modu (JSON ile herhangi bir WASM'ı ölç) + Action'ın ölçüm aracını kendi klasöründen derlemesi | ✅ yerelde ve GitHub'da denendi |
+| 5e | Senaryo modunda struct / map / enum argümanları ve yan kontratlar (`scenarios/arg-lab.json`, `contracts/arg-lab`, 4 yeni test) | ✅ test kontratıyla yerelde denendi; mevcut ölçümler bayt bayt aynı |
 | 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.tr.md`) | ✅ tek kontrat; çıkarımlar raporda işaretli |
 
 ## Yapı
@@ -50,7 +51,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 ```text
 LICENSE  README.md  README.tr.md  Cargo.toml  package.json  flightcheck.toml  vercel.json
 crates/      Rust: flightcheck-bench
-contracts/   Soroban: demo-lab
+contracts/   Soroban: demo-lab, attack-lab, arg-lab (test kontratı)
 packages/    TypeScript: core, cli
 apps/        web (statik sayfa, çerçevesiz)
 docs/examples/   gerçek PR diff çıktıları
@@ -133,6 +134,9 @@ Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-be
 - `setup` çağrıları ölçülmez; **`call` (son çağrı) ölçülür**. Çağrı başarısız olursa araç nedenini yazıp durur.
 - Argümanlar tek anahtarlı nesnedir: `address` (aynı ad = aynı adres), `self` (kontratın kendi adresi), `i128 u128 i64 u64 i32 u32` (sayı ya da metin), `bool`, `symbol`, `string`, `bytes` (hex), `vec` (iç içe), `void`. Başka tür gerekirse araç "bilinmeyen argüman türü" der.
 - İsteğe bağlı `"constructor": [ ... ]` kontratın `__constructor` argümanlarını verir.
+- Karmaşık türler (`#[contracttype]`): `{"struct": {"alan": <arg>}}`, `{"map": [[<anahtar>, <değer>]]}`, `{"enum": {"variant": "Add", "values": [<arg>]}}`.
+- Ölçülen kontrat başka bir kontratı çağırıyorsa onu `"contracts": [{"name": "pool", "wasm": "yol/pool.wasm"}]` ile tanımlayın (yollar depo köküne görelidir; mutlak yol ve `..` reddedilir), `{"contract": "pool"}` ile başvurun, hazırlık adımlarını `"on": "pool"` ile onun üzerinde çalıştırın. Action'da taban dal ve PR, yan kontratın kendi derlemeleriyle ayrı ayrı ölçülür.
+- Örnek: `scenarios/arg-lab.json` ve test kontratı `contracts/arg-lab` (struct, map, enum ve yan kontrat); sonuç `docs/examples/bench-arg-lab.json`.
 - Doğrulama: `scenarios/demo-lab.json` ile ölçülen 6 senaryonun sonuçları, aracın yerleşik senaryolarıyla **birebir aynıdır** (talimat, bellek, yazma).
 
 ```yaml
@@ -143,4 +147,4 @@ Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-be
     lang: tr   # PR yorumunun dili: en (varsayılan) ya da tr
 ```
 
-Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 30) yapılır; bu sürümün host'u daha yeni bir protokol gerektiren kontratları reddeder (SDK 29 host'u SDK 30 ile derlenmiş kontratı bu yüzden reddetti). Yan kontrat (başka bir kontratı çağıran) senaryoları henüz desteklenmiyor. Karmaşık yapı (struct/map) argümanları şimdilik desteklenmez. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.
+Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 30) yapılır; bu sürümün host'u daha yeni bir protokol gerektiren kontratları reddeder (SDK 29 host'u SDK 30 ile derlenmiş kontratı bu yüzden reddetti). Struct/map/enum argümanları ve yan kontratlar desteklenir (yukarıdaki küçük test kontratıyla denendi; **üçüncü taraf bir projede henüz denenmedi**); başka argüman türleri (örneğin `i256`) hâlâ yok. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.

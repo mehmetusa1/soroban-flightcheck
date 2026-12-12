@@ -36,6 +36,5 @@
 4. **Most of the fee seems to come from creating a new entry, not from CPU:** the `transfer` fee was **197,747** stroops when the recipient's balance entry did not exist, and **10,706** when it did (same call, same contract). The difference of about 187 thousand stroops went away once a new persistent entry existed for the recipient (this is an inference: the only change was minting 1 unit to the recipient; the fee items were not broken down). That is why a local fee estimate is not reported; the fee should be read only from RPC.
 
 ## 4) Limits
-- Only one contract was measured. For contracts that call another token contract, such as `liquidity_pool`, the scenario mode does not yet support registering a side contract (could not be measured).
-- Complex (struct/map) arguments are not supported.
+- Only one contract was measured. For contracts that call another token contract, such as `liquidity_pool`, the scenario mode could not register a side contract when this report was made. **Update:** side contracts and struct/map/enum arguments are now supported (tested with a small test contract), but the `liquidity_pool` measurement has not been run, so it is still not in this report.
 - Deployment to testnet and the calls were made with worthless testnet money; mainnet was not touched.

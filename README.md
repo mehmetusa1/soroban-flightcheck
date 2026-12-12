@@ -43,6 +43,7 @@ Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; 
 | 6c | Web UI (`apps/web`: build with `node build.mjs`, serve with `node serve.mjs`; tried in a real browser, network blocked by CSP, device-hash comparison field, TR/EN language switch) | ✅ |
 | 6d | Ledger signing flow: the device-less (simulated device) mode is verified in the browser and by tests; the real Ledger (WebHID) code is written and the bundle loads in the browser, but it was **not tried with a physical device** | 🟡 |
 | 5d | Generic scenario mode (measure any WASM from a JSON file) + the Action builds its measuring tool from its own folder | ✅ tried locally and on GitHub |
+| 5e | Struct / map / enum arguments and side contracts in the scenario mode (`scenarios/arg-lab.json`, `contracts/arg-lab`, 4 new tests) | ✅ tested locally with a test contract; existing measurements unchanged byte for byte |
 | 8 | Real-project report: the official `stellar/soroban-examples` token was measured, deployed to testnet and compared via RPC (`docs/examples/real-project-report.md`) | ✅ one contract; inferences are marked in the report |
 
 ## Layout
@@ -50,7 +51,7 @@ Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; 
 ```text
 LICENSE  README.md  README.tr.md  Cargo.toml  package.json  flightcheck.toml  vercel.json
 crates/      Rust: flightcheck-bench
-contracts/   Soroban: demo-lab, attack-lab
+contracts/   Soroban: demo-lab, attack-lab, arg-lab (test contract)
 labs/        Soroban: pq (post-quantum contract accounts)
 packages/    TypeScript: core, cli
 apps/        web (static page, no framework)
@@ -134,6 +135,9 @@ The Action builds its measuring tool from its own folder; your repository does n
 - `setup` calls are not measured; **the `call` (the last call) is measured**. If a call fails, the tool prints the reason and stops.
 - Arguments are single-key objects: `address` (same name = same address), `self` (the contract's own address), `i128 u128 i64 u64 i32 u32` (number or string), `bool`, `symbol`, `string`, `bytes` (hex), `vec` (nestable), `void`. For any other type the tool says "unknown argument type".
 - An optional `"constructor": [ ... ]` supplies the `__constructor` arguments.
+- Complex types (`#[contracttype]`): `{"struct": {"field": <arg>}}`, `{"map": [[<key>, <value>]]}`, `{"enum": {"variant": "Add", "values": [<arg>]}}`.
+- If the measured contract calls another contract, list that contract in `"contracts": [{"name": "pool", "wasm": "path/pool.wasm"}]` (paths are relative to the repository root; absolute paths and `..` are rejected), refer to it with `{"contract": "pool"}` and run setup steps on it with `"on": "pool"`. In the Action, the base branch and the PR are each measured with their own build of the side contract.
+- Example: `scenarios/arg-lab.json` with the test contract `contracts/arg-lab` (struct, map, enum and a side contract); result in `docs/examples/bench-arg-lab.json`.
 - Validation: the results of the 6 scenarios measured with `scenarios/demo-lab.json` are **identical** to the tool's built-in scenarios (instructions, memory, writes).
 
 ```yaml
@@ -144,4 +148,4 @@ The Action builds its measuring tool from its own folder; your repository does n
     lang: en   # language of the PR comment: en (default) or tr
 ```
 
-Limits: measurements run on the local Soroban host (soroban-sdk 30); that host rejects contracts that need a newer protocol (the SDK 29 host rejected a contract built with SDK 30 for exactly this reason). Scenarios where the contract calls another contract are not supported yet. Complex-type (struct/map) arguments are not supported yet. The native comparison exists only in the built-in demo-lab mode.
+Limits: measurements run on the local Soroban host (soroban-sdk 30); that host rejects contracts that need a newer protocol (the SDK 29 host rejected a contract built with SDK 30 for exactly this reason). Struct/map/enum arguments and side contracts are supported (tested with the small test contract above; **not yet tried on a third-party project**); other argument types, for example `i256`, are still missing. The native comparison exists only in the built-in demo-lab mode.

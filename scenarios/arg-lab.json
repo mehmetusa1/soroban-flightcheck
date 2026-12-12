@@ -1,0 +1,16 @@
+{
+  "contracts": [
+    { "name": "pool", "wasm": "target/wasm32v1-none/release/demo_lab.wasm" }
+  ],
+  "scenarios": [
+    { "function": "set_config",
+      "call": { "fn": "set_config", "args": [ { "struct": { "limit": { "i128": "100" }, "owner": { "address": "owner" }, "label": { "string": "demo" } } } ] } },
+    { "function": "tally",
+      "call": { "fn": "tally", "args": [ { "map": [ [ { "symbol": "alice" }, { "u32": 2 } ], [ { "symbol": "bob" }, { "u32": 3 } ] ] } ] } },
+    { "function": "act_add",
+      "call": { "fn": "act", "args": [ { "enum": { "variant": "Add", "values": [ { "u32": 1 }, { "u32": 2 } ] } } ] } },
+    { "function": "relay",
+      "setup": [ { "on": "pool", "fn": "init", "args": [ { "address": "admin" } ] } ],
+      "call": { "fn": "relay", "args": [ { "contract": "pool" }, { "address": "user" }, { "i128": "100" } ] } }
+  ]
+}

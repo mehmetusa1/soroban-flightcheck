@@ -1,0 +1,73 @@
+{
+  "tool": "flightcheck-bench",
+  "sdk": "soroban-sdk 30.0.0 (host)",
+  "network_policy": "local-only (no network access)",
+  "wasm_file": "target/wasm32v1-none/release/arg_lab.wasm",
+  "wasm_size_bytes": 2888,
+  "scenarios": [
+    {
+      "function": "set_config",
+      "wasm": {
+        "instructions": 378289,
+        "mem_bytes": 1215589,
+        "disk_read_entries": 0,
+        "memory_read_entries": 4,
+        "write_entries": 2,
+        "disk_read_bytes": 0,
+        "write_bytes": 340,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 671580,
+        "persistent_entry_rent_bumps": 1,
+        "fee_estimate_stroops": 2211911
+      }
+    },
+    {
+      "function": "tally",
+      "wasm": {
+        "instructions": 342950,
+        "mem_bytes": 1209848,
+        "disk_read_entries": 0,
+        "memory_read_entries": 2,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 241
+      }
+    },
+    {
+      "function": "act_add",
+      "wasm": {
+        "instructions": 345108,
+        "mem_bytes": 1209848,
+        "disk_read_entries": 0,
+        "memory_read_entries": 2,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 242
+      }
+    },
+    {
+      "function": "relay",
+      "wasm": {
+        "instructions": 720266,
+        "mem_bytes": 2422609,
+        "disk_read_entries": 0,
+        "memory_read_entries": 7,
+        "write_entries": 2,
+        "disk_read_bytes": 0,
+        "write_bytes": 216,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 74649600,
+        "persistent_entry_rent_bumps": 1,
+        "fee_estimate_stroops": 2925567
+      }
+    }
+  ]
+}

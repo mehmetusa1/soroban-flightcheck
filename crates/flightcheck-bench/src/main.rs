@@ -47,7 +47,7 @@ fn main() {
             eprintln!("{sp} geçerli JSON değil: {e}");
             process::exit(1);
         });
-        match flightcheck_bench::generic::run(&wasm, &wasm_path, &spec) {
+        match flightcheck_bench::generic::run_in(&wasm, &wasm_path, &spec, Some(std::path::Path::new("."))) {
             Ok(r) => serde_json::to_string_pretty(&r).expect("json"),
             Err(e) => {
                 eprintln!("FlightCheck: {e}");
