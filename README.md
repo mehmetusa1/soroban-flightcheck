@@ -43,8 +43,8 @@ Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; 
 | 6c | Web UI (`apps/web`: build with `node build.mjs`, serve with `node serve.mjs`; tried in a real browser, network blocked by CSP, device-hash comparison field, TR/EN language switch) | ✅ |
 | 6d | Ledger signing flow: the device-less (simulated device) mode is verified in the browser and by tests; the real Ledger (WebHID) code is written and the bundle loads in the browser, but it was **not tried with a physical device** | 🟡 |
 | 5d | Generic scenario mode (measure any WASM from a JSON file) + the Action builds its measuring tool from its own folder | ✅ tried locally and on GitHub |
-| 5e | Struct / map / enum arguments and side contracts in the scenario mode (`scenarios/arg-lab.json`, `contracts/arg-lab`, 4 new tests) | ✅ tested locally with a test contract; existing measurements unchanged byte for byte |
-| 8 | Real-project report: the official `stellar/soroban-examples` token was measured, deployed to testnet and compared via RPC (`docs/examples/real-project-report.md`) | ✅ one contract; inferences are marked in the report |
+| 5e | Struct / map / enum arguments and side contracts in the scenario mode (`scenarios/arg-lab.json`, `contracts/arg-lab`, 4 new tests) | ✅ tested with a test contract and on the official `liquidity_pool` example (local measurement; not compared with RPC); existing measurements unchanged byte for byte |
+| 8 | Real-project report: the official `stellar/soroban-examples` token was measured, deployed to testnet and compared via RPC (`docs/examples/real-project-report.md`) | ✅ two contracts (`token`, `liquidity_pool`); inferences are marked in the report |
 
 ## Layout
 
@@ -148,4 +148,4 @@ The Action builds its measuring tool from its own folder; your repository does n
     lang: en   # language of the PR comment: en (default) or tr
 ```
 
-Limits: measurements run on the local Soroban host (soroban-sdk 30); that host rejects contracts that need a newer protocol (the SDK 29 host rejected a contract built with SDK 30 for exactly this reason). Struct/map/enum arguments and side contracts are supported (tested with the small test contract above; **not yet tried on a third-party project**); other argument types, for example `i256`, are still missing. The native comparison exists only in the built-in demo-lab mode.
+Limits: measurements run on the local Soroban host (soroban-sdk 30); that host rejects contracts that need a newer protocol (the SDK 29 host rejected a contract built with SDK 30 for exactly this reason). Struct/map/enum arguments and side contracts are supported (tested with the small test contract above and on the official `liquidity_pool` example, see the report); other argument types, for example `i256`, are still missing. The native comparison exists only in the built-in demo-lab mode.

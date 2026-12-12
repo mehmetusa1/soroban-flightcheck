@@ -35,6 +35,27 @@
 3. **Ayrı yetki girdisi (kaynak hesap ≠ yetkili) pahalıdır:** `transfer_from` aynı çağrı, işlemin kaynağı spender olunca 1.784.601 → 907.217 komuta düştü (**−877.384**). Fark ölçüldü; nedeni çıkarım: yerel `mock_all_auths` ölçümü ayrı yetki girdisinin işlenmesini (büyük olasılıkla imza doğrulaması dahil) içermiyor. Gerçek kullanımda spender'ın ayrı imzası gerekiyorsa ağdaki CPU, yerel tablodan bu kadar yüksek çıkar. Bu ayrıştırma (ne kadarı imza, ne kadarı başka işlem) yapılmadı.
 4. **Ücretin büyük kısmı CPU'dan değil, yeni kayıt oluşturmaktan gelmiş görünüyor:** `transfer` ücreti alıcının bakiye kaydı yokken **197.747**, kaydı varken **10.706** stroop (aynı çağrı, aynı kontrat). ~187 bin stroop'luk fark, alıcı için yeni kalıcı kayıt oluşmasıyla birlikte ortadan kalktı (bu bir çıkarımdır: tek değişen, alıcıya 1 birim mint edilmesiydi; ücret kalemleri ayrıştırılmadı). Yerel ücret tahmini bu yüzden raporlanmaz; ücret yalnızca RPC'den okunmalıdır.
 
-## 4) Sınırlar
-- Yalnızca tek kontrat ölçüldü. `liquidity_pool` gibi başka bir token kontratını çağıran kontratlar için senaryo modu bu rapor hazırlanırken yan kontrat kaydetmeyi desteklemiyordu. **Güncelleme:** yan kontratlar ve struct/map/enum argümanları artık destekleniyor (küçük bir test kontratıyla denendi), ama `liquidity_pool` ölçümü yapılmadı; bu yüzden raporda hâlâ yok.
+## 4) İkinci kontrat: `liquidity_pool` (yan kontrat kullanır)
+
+**Kaynak:** aynı depo ve commit (`53536cf`), `liquidity_pool`. Token kontratını çağırdığı için, senaryo modu yan kontratları öğrenmeden ölçülemiyordu. Senaryo dosyası: `scenarios/soroban-examples-liquidity-pool.json`: yukarıdaki token kontratının iki örneği yan kontrat olarak kaydedilir, adresleri havuzun yapıcısına verilir, hazırlık adımlarında token'lar bunlar üzerinden basılır. Sonuç dosyası: `docs/examples/real-liquidity-pool-bench.json`. Derleme: rustc 1.100.1 (bkz. bölüm 5). WASM 8819 bayt. Yalnızca yerel ölçüm; bu kontrat testnet'e dağıtılmadı ve RPC ile karşılaştırılmadı.
+
+| Fonksiyon | CPU (komut) | RAM (bayt) | Yazma (kayıt / bayt) |
+| :-- | --: | --: | :-- |
+| `deposit` (ilk yatırma) | 2.490.678 | 2.779.762 | 7 / 1.184 |
+| `deposit` (ikinci yatırma) | 2.554.288 | 2.779.344 | 7 / 1.184 |
+| `swap` | 2.470.561 | 2.778.624 | 6 / 1.040 |
+| `withdraw` | 2.535.912 | 2.783.783 | 7 / 1.184 |
+| `balance_shares` | 320.559 | 1.211.397 | 0 / 0 |
+| `get_rsrvs` | 339.415 | 1.211.757 | 0 / 0 |
+
+Bulgular (sayılar ölçüldü; açıklama kaynak koddan çıkarımdır):
+1. Üç yazma işlemi yaklaşık 2,5 milyon komut tutuyor; salt okuma çağrılarının (0,32–0,34 milyon) kabaca 7–8 katı. Kaynak kodda her biri token kontratını birkaç kez çağırıyor (`transfer` ve `balance`); bu iç içe iş ölçülen maliyetin parçası. Maliyet iç çağrı bazında ayrıştırılmadı.
+2. İkinci `deposit`, ilkinden 63.610 komut (+%2,6) pahalı; nedeni araştırılmadı.
+3. Kontratta hiçbir şey yamamak gerekmedi: senaryonun ilk denemesi çalıştı; yatıran kişinin token çağrıları içindeki iç içe `require_auth` yetkisi de dahil (yan kontrat varken ölçüm aracı kök olmayan yetkiye izin verir).
+
+## 5) Araç zinciri notu
+1–3. bölümlerdeki sayılar rustc 1.96.0 ile üretildi (token WASM 6788 bayt). Aynı commit rustc 1.100.1 ile yeniden derlenince modül 6742 bayt oluyor ve **her fonksiyon tam 4.809 komut daha ucuz** çıkıyor (yaklaşık %0,7–1,1); aynı sabit kayma demo kontratta da görüldü (2915 → 2872 bayt, her fonksiyonda −4.809). Bu, projede başka yerde anlatılan ortak modül yükleme maliyetidir. Mutlak sayılar bu yüzden derleyici sürümüne bağlıdır; aynı araç zinciriyle yapılan taban ↔ PR karşılaştırması etkilenmez.
+
+## 6) Sınırlar
+- İki kontrat ölçüldü (`token`, `liquidity_pool`); ikisi de aynı resmi depodan. Havuz yalnızca yerelde ölçüldü.
 - Testnet'e dağıtım ve çağrılar değersiz testnet parasıyla yapıldı; mainnete dokunulmadı.

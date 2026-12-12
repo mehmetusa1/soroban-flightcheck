@@ -1,0 +1,40 @@
+{
+  "contracts": [
+    { "name": "token_x", "wasm": "target/wasm32v1-none/release/soroban_token_contract.wasm",
+      "constructor": [ { "address": "admin_x" }, { "u32": 7 }, { "string": "Token X" }, { "string": "TKX" } ] },
+    { "name": "token_y", "wasm": "target/wasm32v1-none/release/soroban_token_contract.wasm",
+      "constructor": [ { "address": "admin_y" }, { "u32": 7 }, { "string": "Token Y" }, { "string": "TKY" } ] }
+  ],
+  "constructor": [ { "contract": "token_x" }, { "contract": "token_y" } ],
+  "scenarios": [
+    { "function": "deposit_first",
+      "setup": [ { "on": "token_x", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "on": "token_y", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] } ],
+      "call": { "fn": "deposit", "args": [ { "address": "alice" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" } ] } },
+    { "function": "deposit_second",
+      "setup": [ { "on": "token_x", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "on": "token_y", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "fn": "deposit", "args": [ { "address": "alice" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" } ] } ],
+      "call": { "fn": "deposit", "args": [ { "address": "alice" }, { "i128": "50" }, { "i128": "50" }, { "i128": "50" }, { "i128": "50" } ] } },
+    { "function": "swap",
+      "setup": [ { "on": "token_x", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "on": "token_y", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "fn": "deposit", "args": [ { "address": "alice" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" } ] } ],
+      "call": { "fn": "swap", "args": [ { "address": "alice" }, { "bool": false }, { "i128": "49" }, { "i128": "100" } ] } },
+    { "function": "withdraw",
+      "setup": [ { "on": "token_x", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "on": "token_y", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "fn": "deposit", "args": [ { "address": "alice" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" } ] } ],
+      "call": { "fn": "withdraw", "args": [ { "address": "alice" }, { "i128": "50" }, { "i128": "0" }, { "i128": "0" } ] } },
+    { "function": "balance_shares",
+      "setup": [ { "on": "token_x", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "on": "token_y", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "fn": "deposit", "args": [ { "address": "alice" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" } ] } ],
+      "call": { "fn": "balance_shares", "args": [ { "address": "alice" } ] } },
+    { "function": "get_rsrvs",
+      "setup": [ { "on": "token_x", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "on": "token_y", "fn": "mint", "args": [ { "address": "alice" }, { "i128": "1000" } ] },
+                 { "fn": "deposit", "args": [ { "address": "alice" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" }, { "i128": "100" } ] } ],
+      "call": { "fn": "get_rsrvs", "args": [] } }
+  ]
+}

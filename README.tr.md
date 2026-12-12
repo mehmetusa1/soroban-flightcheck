@@ -43,8 +43,8 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 | 6c | Web arayüzü (`apps/web`: derle `node build.mjs`, sun `node serve.mjs`; gerçek tarayıcıda denendi, ağ erişimi CSP ile kapalı, cihaz karması karşılaştırma alanı) | ✅ |
 | 6d | Ledger imza akışı: cihazsız (simüle cihaz) mod tarayıcıda ve testlerle doğrulandı; gerçek Ledger (WebHID) kodu yazıldı, paket tarayıcıda yükleniyor ama **fiziksel cihazla denenmedi** | 🟡 |
 | 5d | Genel senaryo modu (JSON ile herhangi bir WASM'ı ölç) + Action'ın ölçüm aracını kendi klasöründen derlemesi | ✅ yerelde ve GitHub'da denendi |
-| 5e | Senaryo modunda struct / map / enum argümanları ve yan kontratlar (`scenarios/arg-lab.json`, `contracts/arg-lab`, 4 yeni test) | ✅ test kontratıyla yerelde denendi; mevcut ölçümler bayt bayt aynı |
-| 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.tr.md`) | ✅ tek kontrat; çıkarımlar raporda işaretli |
+| 5e | Senaryo modunda struct / map / enum argümanları ve yan kontratlar (`scenarios/arg-lab.json`, `contracts/arg-lab`, 4 yeni test) | ✅ test kontratıyla ve resmi `liquidity_pool` örneğinde denendi (yerel ölçüm; RPC ile karşılaştırılmadı); mevcut ölçümler bayt bayt aynı |
+| 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.tr.md`) | ✅ iki kontrat (`token`, `liquidity_pool`); çıkarımlar raporda işaretli |
 
 ## Yapı
 
@@ -147,4 +147,4 @@ Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-be
     lang: tr   # PR yorumunun dili: en (varsayılan) ya da tr
 ```
 
-Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 30) yapılır; bu sürümün host'u daha yeni bir protokol gerektiren kontratları reddeder (SDK 29 host'u SDK 30 ile derlenmiş kontratı bu yüzden reddetti). Struct/map/enum argümanları ve yan kontratlar desteklenir (yukarıdaki küçük test kontratıyla denendi; **üçüncü taraf bir projede henüz denenmedi**); başka argüman türleri (örneğin `i256`) hâlâ yok. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.
+Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 30) yapılır; bu sürümün host'u daha yeni bir protokol gerektiren kontratları reddeder (SDK 29 host'u SDK 30 ile derlenmiş kontratı bu yüzden reddetti). Struct/map/enum argümanları ve yan kontratlar desteklenir (yukarıdaki küçük test kontratıyla ve resmi `liquidity_pool` örneğinde denendi, rapora bakın); başka argüman türleri (örneğin `i256`) hâlâ yok. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.

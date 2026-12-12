@@ -1,0 +1,105 @@
+{
+  "tool": "flightcheck-bench",
+  "sdk": "soroban-sdk 30.0.0 (host)",
+  "network_policy": "local-only (no network access)",
+  "wasm_file": "../liquidity_pool/target/wasm32v1-none/release/soroban_liquidity_pool_contract.wasm",
+  "wasm_size_bytes": 8819,
+  "scenarios": [
+    {
+      "function": "deposit_first",
+      "wasm": {
+        "instructions": 2490678,
+        "mem_bytes": 2779762,
+        "disk_read_entries": 0,
+        "memory_read_entries": 12,
+        "write_entries": 7,
+        "disk_read_bytes": 0,
+        "write_bytes": 1184,
+        "contract_events_size_bytes": 392,
+        "persistent_rent_ledger_bytes": 149888880,
+        "persistent_entry_rent_bumps": 3,
+        "fee_estimate_stroops": 3680633
+      }
+    },
+    {
+      "function": "deposit_second",
+      "wasm": {
+        "instructions": 2554288,
+        "mem_bytes": 2779344,
+        "disk_read_entries": 0,
+        "memory_read_entries": 12,
+        "write_entries": 7,
+        "disk_read_bytes": 0,
+        "write_bytes": 1184,
+        "contract_events_size_bytes": 392,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 2227366
+      }
+    },
+    {
+      "function": "swap",
+      "wasm": {
+        "instructions": 2470561,
+        "mem_bytes": 2778624,
+        "disk_read_entries": 0,
+        "memory_read_entries": 11,
+        "write_entries": 6,
+        "disk_read_bytes": 0,
+        "write_bytes": 1040,
+        "contract_events_size_bytes": 392,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 2223121
+      }
+    },
+    {
+      "function": "withdraw",
+      "wasm": {
+        "instructions": 2535912,
+        "mem_bytes": 2783783,
+        "disk_read_entries": 0,
+        "memory_read_entries": 12,
+        "write_entries": 7,
+        "disk_read_bytes": 0,
+        "write_bytes": 1184,
+        "contract_events_size_bytes": 392,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 2227353
+      }
+    },
+    {
+      "function": "balance_shares",
+      "wasm": {
+        "instructions": 320559,
+        "mem_bytes": 1211397,
+        "disk_read_entries": 0,
+        "memory_read_entries": 3,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 225
+      }
+    },
+    {
+      "function": "get_rsrvs",
+      "wasm": {
+        "instructions": 339415,
+        "mem_bytes": 1211757,
+        "disk_read_entries": 0,
+        "memory_read_entries": 2,
+        "write_entries": 0,
+        "disk_read_bytes": 0,
+        "write_bytes": 0,
+        "contract_events_size_bytes": 0,
+        "persistent_rent_ledger_bytes": 0,
+        "persistent_entry_rent_bumps": 0,
+        "fee_estimate_stroops": 238
+      }
+    }
+  ]
+}
