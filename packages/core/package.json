@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "FlightCheck core: Soroban transaction / auth-tree decoder and risk engine (demo, testnet only).",
   "license": "MIT",
+  "private": true,
   "type": "module",
   "main": "./src/index.ts",
   "engines": {

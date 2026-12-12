@@ -156,3 +156,28 @@ test("pq: gerçek testnet işlemleri (ML-DSA-65 ve Ed25519 kontrat hesabı) doğ
   assert.ok(ed.findings.some((f) => f.id === "pq-contract-account-ed25519"));
   assert.ok(!ed.findings.some((f) => f.id === "pq-contract-account"));
 });
+
+// ---------- dil seçeneği (lang) ----------
+
+test("lang: varsayılan Türkçe kalır, 'en' İngilizce metin üretir; karar ve kimlikler dilden bağımsızdır", () => {
+  const tx = decodeTransaction(scenarioHiddenDrainer(c));
+  const tr = analyze(tx);
+  const en = analyze(tx, { lang: "en" });
+  assert.equal(en.verdict, tr.verdict);
+  assert.deepEqual(en.findings.map((f) => [f.id, f.severity, f.path]), tr.findings.map((f) => [f.id, f.severity, f.path]));
+  const a = en.findings.find((x) => x.id === "approve")!;
+  assert.equal(a.title, "Unlimited token spending allowance (approve)");
+  assert.match(a.detail, /inner call \(depth 1\)/);
+  assert.match(a.detail, new RegExp(c.attacker));
+  assert.equal(tr.findings.find((x) => x.id === "approve")!.title, "Sınırsız token harcama yetkisi (approve)");
+});
+
+test("lang: simülasyon ve PQ bulguları da İngilizce olur, Türkçe karakter kalmaz", () => {
+  const r = analyzeWithSimulation(realTx("2-admin-hijack"), realSim("2-admin-hijack"), { lang: "en", pqReadiness: true });
+  assert.equal(r.verdict, "block");
+  const w = r.findings.find((f) => f.id === "wasm-changed")!;
+  assert.equal(w.title, "Contract code changes (simulation)");
+  for (const f of r.findings) assert.doesNotMatch(`${f.title} ${f.detail}`, /[çğıöşüÇĞİÖŞÜ]/, f.id);
+  const pq = analyze(decodeTransaction(readFileSync(lab("../pq-signed-ml-dsa.xdr"), "utf8").trim()), { lang: "en", pqReadiness: true });
+  for (const f of pq.findings) assert.doesNotMatch(`${f.title} ${f.detail}`, /[çğıöşüÇĞİÖŞÜ]/, f.id);
+});

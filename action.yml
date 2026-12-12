@@ -21,6 +21,9 @@ inputs:
   comment:
     description: "Post/update the diff table as a PR comment."
     default: "true"
+  lang:
+    description: "Language of the PR comment and log messages: 'en' or 'tr'."
+    default: "en"
   fail-on-threshold:
     description: "Fail the job if a threshold is exceeded."
     default: "true"
@@ -109,6 +112,7 @@ runs:
         HEAD_BENCH: ${{ runner.temp }}/head.bench.json
         BASE_BENCH: ${{ steps.base.outputs.bench }}
         OUT_MD: ${{ runner.temp }}/flightcheck-diff.md
+        FLIGHTCHECK_LANG: ${{ inputs.lang }}
         CLI: ${{ github.action_path }}/packages/cli/src/cli.ts
       run: bash "${{ github.action_path }}/packages/cli/scripts/pr-check.sh"
 
@@ -119,6 +123,7 @@ runs:
         MD: ${{ runner.temp }}/flightcheck-diff.md
         COMMENT_JS: ${{ github.action_path }}/packages/cli/src/comment.ts
         GITHUB_TOKEN: ${{ github.token }}
+        FLIGHTCHECK_LANG: ${{ inputs.lang }}
       run: |
         if [ ! -f "$MD" ]; then
           echo "FlightCheck: no report was generated (see the diff step log)." | tee -a "$GITHUB_STEP_SUMMARY"

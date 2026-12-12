@@ -1,6 +1,27 @@
 // FlightCheck: snapshot, diff ve eşik mantığı. Sıfır bağımlılık, Node >=22.18
 // (TypeScript tip silme ile doğrudan çalışır). DEMO / TESTNET ONLY.
 
+export type Lang = "tr" | "en";
+const L = (lang: Lang | undefined, tr: string, en: string): string => (lang === "en" ? en : tr);
+
+/** İleti Türkçe kalır (geriye uyum); `en` İngilizce karşılığı taşır. Bağımlılık eklememek için burada tanımlıdır. */
+export class LocalizedError extends Error {
+  readonly en: string;
+  constructor(tr: string, en: string) {
+    super(tr);
+    this.name = "LocalizedError";
+    this.en = en;
+  }
+}
+/** Herhangi bir hatadan istenen dildeki iletiyi seçer. */
+export function errorText(e: unknown, lang: Lang | undefined): string {
+  if (e instanceof Error) {
+    const en = (e as { en?: unknown }).en;
+    return lang === "en" && typeof en === "string" ? en : e.message;
+  }
+  return String(e);
+}
+
 export interface BenchResources {
   instructions: number;
   mem_bytes: number;
@@ -73,14 +94,14 @@ export function parseToml(text: string): Record<string, Record<string, unknown>>
       continue;
     }
     const kv = line.match(/^([A-Za-z0-9_]+)\s*=\s*(.+)$/);
-    if (!kv) throw new Error(`TOML satırı anlaşılamadı: ${raw}`);
+    if (!kv) throw new LocalizedError(`TOML satırı anlaşılamadı: ${raw}`, `Could not parse TOML line: ${raw}`);
     const v = kv[2]!.trim();
     let val: unknown;
     if (v === "true" || v === "false") val = v === "true";
     else if (/^-?\d+(\.\d+)?$/.test(v)) val = Number(v);
     else if (v.startsWith("[")) val = JSON.parse(v);
     else if (/^".*"$/.test(v)) val = JSON.parse(v);
-    else throw new Error(`TOML değeri anlaşılamadı: ${raw}`);
+    else throw new LocalizedError(`TOML değeri anlaşılamadı: ${raw}`, `Could not parse TOML value: ${raw}`);
     (out[section] ??= {})[kv[1]!] = val;
   }
   return out;
@@ -99,7 +120,10 @@ export function thresholdsFromToml(text: string): Thresholds {
 export function assertNetworkAllowed(tomlText: string, requested: string): void {
   const allowed = (parseToml(tomlText)["network"]?.["allowed"] as string[] | undefined) ?? ["testnet", "local"];
   if (!allowed.includes(requested)) {
-    throw new Error(`Ağ "${requested}" izinli değil (izinli: ${allowed.join(", ")}). Bu demo mainnet'i desteklemez.`);
+    throw new LocalizedError(
+      `Ağ "${requested}" izinli değil (izinli: ${allowed.join(", ")}). Bu demo mainnet'i desteklemez.`,
+      `Network "${requested}" is not allowed (allowed: ${allowed.join(", ")}). This demo does not support mainnet.`,
+    );
   }
 }
 
@@ -146,7 +170,7 @@ function pct(base: number, head: number): number {
   return ((head - base) / base) * 100;
 }
 
-export function diffSnapshots(base: Snapshot, head: Snapshot, th: Thresholds): DiffResult {
+export function diffSnapshots(base: Snapshot, head: Snapshot, th: Thresholds, lang?: Lang): DiffResult {
   const names = [...new Set([...Object.keys(base.functions), ...Object.keys(head.functions)])].sort();
   const rows: DiffRow[] = [];
   for (const name of names) {
@@ -155,7 +179,7 @@ export function diffSnapshots(base: Snapshot, head: Snapshot, th: Thresholds): D
     if (!b && h) {
       rows.push({
         name, status: "new", head: h,
-        reasons: th.fail_on_new_function ? ["yeni fonksiyon (fail_on_new_function)"] : [],
+        reasons: th.fail_on_new_function ? [L(lang, "yeni fonksiyon (fail_on_new_function)", "new function (fail_on_new_function)")] : [],
       });
       continue;
     }
@@ -166,8 +190,8 @@ export function diffSnapshots(base: Snapshot, head: Snapshot, th: Thresholds): D
     const cpuPct = pct(b!.cpu, h!.cpu);
     const memPct = pct(b!.mem, h!.mem);
     const reasons: string[] = [];
-    if (cpuPct > th.cpu_increase_pct) reasons.push(`CPU ${fmtPct(cpuPct)} (eşik +${th.cpu_increase_pct}%)`);
-    if (memPct > th.memory_increase_pct) reasons.push(`RAM ${fmtPct(memPct)} (eşik +${th.memory_increase_pct}%)`);
+    if (cpuPct > th.cpu_increase_pct) reasons.push(`CPU ${fmtPct(cpuPct)} (${L(lang, "eşik", "threshold")} +${th.cpu_increase_pct}%)`);
+    if (memPct > th.memory_increase_pct) reasons.push(`RAM ${fmtPct(memPct)} (${L(lang, "eşik", "threshold")} +${th.memory_increase_pct}%)`);
     const status: RowStatus = reasons.length ? "exceeded" : cpuPct < -1 || memPct < -1 ? "improved" : "ok";
     rows.push({ name, status, base: b, head: h, cpuPct, memPct, reasons });
   }
@@ -191,17 +215,23 @@ function cell(b: number, h: number, p: number): string {
 
 export const COMMENT_MARKER = "<!-- flightcheck-diff -->";
 
-export function renderMarkdown(d: DiffResult, th: Thresholds, meta: { base: string; head: string }): string {
+export function renderMarkdown(d: DiffResult, th: Thresholds, meta: { base: string; head: string }, lang?: Lang): string {
   const lines: string[] = [];
   lines.push(COMMENT_MARKER);
   lines.push(`### ✈️ FlightCheck Cost Diff (${meta.base} → ${meta.head})`);
   lines.push("");
-  lines.push("_Ölçüm: derlenmiş WASM, Soroban host (yerel). Demo / testnet only._");
+  lines.push(L(lang, "_Ölçüm: derlenmiş WASM, Soroban host (yerel). Demo / testnet only._", "_Measured on the compiled WASM with the local Soroban host. Demo / testnet only._"));
   lines.push("");
-  lines.push("| Fonksiyon | CPU (komut) | RAM (bayt) | Yazma (entry / bayt) | Durum |");
+  lines.push(L(lang, "| Fonksiyon | CPU (komut) | RAM (bayt) | Yazma (entry / bayt) | Durum |", "| Function | CPU (instructions) | RAM (bytes) | Writes (entries / bytes) | Status |"));
   lines.push("| :-- | :-- | :-- | :-- | :-- |");
   for (const r of d.rows) {
-    const icon = { ok: "✅", improved: "🟢 iyileşti", exceeded: "❌ eşik aşıldı", new: "🆕 yeni", removed: "➖ kaldırıldı" }[r.status];
+    const icon = {
+      ok: "✅",
+      improved: L(lang, "🟢 iyileşti", "🟢 improved"),
+      exceeded: L(lang, "❌ eşik aşıldı", "❌ threshold exceeded"),
+      new: L(lang, "🆕 yeni", "🆕 new"),
+      removed: L(lang, "➖ kaldırıldı", "➖ removed"),
+    }[r.status];
     if (r.base && r.head) {
       lines.push(
         `| \`${r.name}\` | ${cell(r.base.cpu, r.head.cpu, r.cpuPct!)} | ${cell(r.base.mem, r.head.mem, r.memPct!)} | ${r.base.write_entries}/${n(r.base.write_bytes)} → ${r.head.write_entries}/${n(r.head.write_bytes)} | ${icon} |`,
@@ -214,19 +244,25 @@ export function renderMarkdown(d: DiffResult, th: Thresholds, meta: { base: stri
   }
   lines.push("");
   const sizeDelta = d.wasmSize.head - d.wasmSize.base;
-  lines.push(`WASM boyutu: ${n(d.wasmSize.base)} → ${n(d.wasmSize.head)} bayt (${sizeDelta >= 0 ? "+" : ""}${n(sizeDelta)}).`);
-  lines.push(`Eşikler: CPU +${th.cpu_increase_pct}%, RAM +${th.memory_increase_pct}%.`);
+  lines.push(L(lang,
+    `WASM boyutu: ${n(d.wasmSize.base)} → ${n(d.wasmSize.head)} bayt (${sizeDelta >= 0 ? "+" : ""}${n(sizeDelta)}).`,
+    `WASM size: ${n(d.wasmSize.base)} → ${n(d.wasmSize.head)} bytes (${sizeDelta >= 0 ? "+" : ""}${n(sizeDelta)}).`));
+  lines.push(L(lang,
+    `Eşikler: CPU +${th.cpu_increase_pct}%, RAM +${th.memory_increase_pct}%.`,
+    `Thresholds: CPU +${th.cpu_increase_pct}%, RAM +${th.memory_increase_pct}%.`));
   if (d.shared) {
     const top = d.shared.specific.slice(0, 5).map((x) => `\`${x.name}\` +${n(x.cpuDelta)}`).join(", ");
     lines.push("");
-    lines.push(`ℹ️ Ortak CPU artışı: her fonksiyonda en az +${n(d.shared.cpuDelta)} komut. WASM modülü ${n(Math.abs(sizeDelta))} bayt ${sizeDelta >= 0 ? "büyüdüğü" : "küçüldüğü"} için modül yükleme maliyeti her çağrıya yansır. Bu paydan arındırılmış, fonksiyona özgü artış: ${top || "yok"}.`);
+    lines.push(L(lang,
+      `ℹ️ Ortak CPU artışı: her fonksiyonda en az +${n(d.shared.cpuDelta)} komut. WASM modülü ${n(Math.abs(sizeDelta))} bayt ${sizeDelta >= 0 ? "büyüdüğü" : "küçüldüğü"} için modül yükleme maliyeti her çağrıya yansır. Bu paydan arındırılmış, fonksiyona özgü artış: ${top || "yok"}.`,
+      `ℹ️ Shared CPU increase: at least +${n(d.shared.cpuDelta)} instructions in every function. Because the WASM module ${sizeDelta >= 0 ? "grew" : "shrank"} by ${n(Math.abs(sizeDelta))} bytes, the module-load cost is added to every call. Function-specific increase after removing this share: ${top || "none"}.`));
   }
   lines.push("");
   const bad = d.rows.filter((r) => r.reasons.length);
   lines.push(
     d.failed
-      ? `**Sonuç: ❌ ${bad.length} fonksiyon eşiği aştı → CI başarısız.**`
-      : "**Sonuç: ✅ Eşik aşılmadı.**",
+      ? L(lang, `**Sonuç: ❌ ${bad.length} fonksiyon eşiği aştı → CI başarısız.**`, `**Result: ❌ ${bad.length} function(s) exceeded the threshold → CI failed.**`)
+      : L(lang, "**Sonuç: ✅ Eşik aşılmadı.**", "**Result: ✅ No threshold exceeded.**"),
   );
   for (const r of bad) lines.push(`- \`${r.name}\`: ${r.reasons.join("; ")}`);
   lines.push("");

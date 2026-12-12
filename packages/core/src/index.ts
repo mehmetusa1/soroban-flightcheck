@@ -2,6 +2,20 @@
 // DEMO / TESTNET ONLY. Ağ erişimi yok; yalnızca verilen XDR'ı çözümler.
 import { Address, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-base";
 
+/** Hata iletisi Türkçe kalır (geriye uyum); `en` alanı İngilizce karşılığını taşır. CLI dile göre seçer. */
+export class LocalizedError extends Error {
+  readonly en: string;
+  constructor(tr: string, en: string) {
+    super(tr);
+    this.name = "LocalizedError";
+    this.en = en;
+  }
+  /** İstenen dilde ileti. */
+  text(lang: "tr" | "en" | undefined): string {
+    return lang === "en" ? this.en : this.message;
+  }
+}
+
 export const NETWORKS = {
   testnet: "Test SDF Network ; September 2015",
   local: "Standalone Network ; February 2017",
@@ -10,7 +24,10 @@ export type AllowedNetwork = keyof typeof NETWORKS;
 
 export function passphraseFor(network: string): string {
   if (network in NETWORKS) return NETWORKS[network as AllowedNetwork];
-  throw new Error(`Ağ "${network}" desteklenmiyor (yalnızca testnet, local). Bu demo mainnet'i desteklemez.`);
+  throw new LocalizedError(
+    `Ağ "${network}" desteklenmiyor (yalnızca testnet, local). Bu demo mainnet'i desteklemez.`,
+    `Network "${network}" is not supported (testnet and local only). This demo does not support mainnet.`,
+  );
 }
 
 export interface Invocation {
@@ -112,7 +129,10 @@ export function decodeTransaction(envelopeXdr: string, network: string = "testne
   const inner = "innerTransaction" in tx ? (tx as { innerTransaction: typeof tx }).innerTransaction : tx;
   const ops = (inner as unknown as { operations: { type: string; func?: xdr.HostFunction; auth?: xdr.SorobanAuthorizationEntry[] }[] }).operations;
   const op = ops.find((o) => o.type === "invokeHostFunction");
-  if (!op || !op.func) throw new Error("İşlemde invokeHostFunction işlemi yok (bu araç yalnızca Soroban işlemlerini çözer).");
+  if (!op || !op.func) throw new LocalizedError(
+    "İşlemde invokeHostFunction işlemi yok (bu araç yalnızca Soroban işlemlerini çözer).",
+    "The transaction has no invokeHostFunction operation (this tool only decodes Soroban transactions).",
+  );
   const auth = (op.auth ?? []).map(decodeAuth);
   const hf = op.func;
   const kind = hf.switch().name;
@@ -151,6 +171,10 @@ export interface Finding {
 }
 export type Verdict = "block" | "review" | "ok";
 
+/** Bulgu metinlerinin dili. Varsayılan "tr"; "en" İngilizce metin üretir. Karar mantığı dilden bağımsızdır. */
+export type Lang = "tr" | "en";
+const L = (lang: Lang | undefined, tr: string, en: string): string => (lang === "en" ? en : tr);
+
 export interface AnalyzeOptions {
   /** Beklenen alıcı adresleri (yalnızca transfer alıcıları için kontrol). */
   expectedRecipients?: string[];
@@ -160,13 +184,15 @@ export interface AnalyzeOptions {
   latestLedger?: number;
   /** Açıksa kuantum hazırlık notları (yalnızca bilgi, karara etki etmez) eklenir. */
   pqReadiness?: boolean;
+  /** Bulgu başlık/ayrıntı dili (varsayılan "tr"). */
+  lang?: Lang;
 }
 
 // NIST FIPS 204 (ML-DSA) kodlanmış imza uzunlukları. Uzunluk bir PARMAK İZİDİR, kanıt değil.
 export const ML_DSA_SIGNATURE_BYTES: Record<number, string> = { 2420: "ML-DSA-44", 3309: "ML-DSA-65", 4627: "ML-DSA-87" };
 
 /** Yetki girdilerinin kuantum dayanıklılığı hakkında bilgi notları (CAP-0087). */
-export function pqReadinessFindings(auth: AuthEntry[]): Finding[] {
+export function pqReadinessFindings(auth: AuthEntry[], lang?: Lang): Finding[] {
   const out: Finding[] = [];
   for (const a of auth) {
     if (a.credential !== "address" || !a.address) continue;
@@ -174,8 +200,10 @@ export function pqReadinessFindings(auth: AuthEntry[]): Finding[] {
     if (a.address.startsWith("G")) {
       out.push({
         id: "pq-classic-ed25519", severity: "info",
-        title: "Klasik hesap: Ed25519 (kuantuma dayanıklı değil)",
-        detail: `${who} klasik bir hesap; yetkisi Ed25519 imzasına dayanır. Klasik hesaplar için kuantuma dayanıklı imzacı hedefi 2027 (Stellar planı), şu an yalnızca kontrat hesaplarıyla mümkün.`,
+        title: L(lang, "Klasik hesap: Ed25519 (kuantuma dayanıklı değil)", "Classic account: Ed25519 (not quantum-resistant)"),
+        detail: L(lang,
+          `${who} klasik bir hesap; yetkisi Ed25519 imzasına dayanır. Klasik hesaplar için kuantuma dayanıklı imzacı hedefi 2027 (Stellar planı), şu an yalnızca kontrat hesaplarıyla mümkün.`,
+          `${who} is a classic account; its authorization relies on an Ed25519 signature. The quantum-resistant signer target for classic accounts is 2027 (Stellar plan); today it is only possible with contract accounts.`),
         path: a.root.path,
       });
     } else if (a.address.startsWith("C") && a.signature?.type === "scvBytes" && a.signature.bytes !== undefined) {
@@ -183,15 +211,17 @@ export function pqReadinessFindings(auth: AuthEntry[]): Finding[] {
       if (alg) {
         out.push({
           id: "pq-contract-account", severity: "info",
-          title: `Kontrat hesabı: ${alg} imzası (uzunluğa göre)`,
-          detail: `${who} kontrat hesabı ${a.signature.bytes} baytlık imza taşıyor (${alg} uzunluğu). Not: işlem zarfının kendisi hâlâ Ed25519 ile imzalanır; yalnızca bu hesabın yetkilendirmesi kuantuma dayanıklı olabilir. Uzunluk bir parmak izidir, doğrulamayı kontratın __check_auth kodu yapar.`,
+          title: L(lang, `Kontrat hesabı: ${alg} imzası (uzunluğa göre)`, `Contract account: ${alg} signature (by length)`),
+          detail: L(lang,
+            `${who} kontrat hesabı ${a.signature.bytes} baytlık imza taşıyor (${alg} uzunluğu). Not: işlem zarfının kendisi hâlâ Ed25519 ile imzalanır; yalnızca bu hesabın yetkilendirmesi kuantuma dayanıklı olabilir. Uzunluk bir parmak izidir, doğrulamayı kontratın __check_auth kodu yapar.`,
+            `The ${who} contract account carries a ${a.signature.bytes}-byte signature (${alg} length). Note: the transaction envelope itself is still signed with Ed25519; only this account's authorization may be quantum-resistant. Length is a fingerprint, not proof; verification is done by the contract's __check_auth code.`),
           path: a.root.path,
         });
       } else if (a.signature.bytes === 64) {
         out.push({
           id: "pq-contract-account-ed25519", severity: "info",
-          title: "Kontrat hesabı: 64 baytlık imza (büyük olasılıkla Ed25519)",
-          detail: `${who} kontrat hesabının imzası Ed25519 uzunluğunda; kuantuma dayanıklı değil.`,
+          title: L(lang, "Kontrat hesabı: 64 baytlık imza (büyük olasılıkla Ed25519)", "Contract account: 64-byte signature (most likely Ed25519)"),
+          detail: L(lang, `${who} kontrat hesabının imzası Ed25519 uzunluğunda; kuantuma dayanıklı değil.`, `The signature of the ${who} contract account has Ed25519 length; not quantum-resistant.`),
           path: a.root.path,
         });
       }
@@ -223,7 +253,8 @@ const tryBig = (v: unknown): bigint | undefined => {
 function judge(inv: Invocation, top: string, opts: AnalyzeOptions): Finding[] {
   const out: Finding[] = [];
   const nested = inv.depth > 0;
-  const where = nested ? `iç çağrı (derinlik ${inv.depth})` : "üst düzey çağrı";
+  const lang = opts.lang;
+  const where = nested ? L(lang, `iç çağrı (derinlik ${inv.depth})`, `inner call (depth ${inv.depth})`) : L(lang, "üst düzey çağrı", "top-level call");
 
   if (inv.fn === "approve") {
     const amount = tryBig(inv.args[2]);
@@ -231,24 +262,28 @@ function judge(inv: Invocation, top: string, opts: AnalyzeOptions): Finding[] {
     out.push({
       id: "approve",
       severity: unlimited ? "critical" : nested && top !== "approve" ? "high" : "medium",
-      title: unlimited ? "Sınırsız token harcama yetkisi (approve)" : "Token harcama yetkisi (approve)",
-      detail: `${where}: ${inv.contract} üzerinde harcayıcı ${String(inv.args[1])} için miktar ${amount?.toString() ?? "?"}. Yetki, imzaladığınız işlemin amacı dışında verilmiş olabilir.`,
+      title: unlimited
+        ? L(lang, "Sınırsız token harcama yetkisi (approve)", "Unlimited token spending allowance (approve)")
+        : L(lang, "Token harcama yetkisi (approve)", "Token spending allowance (approve)"),
+      detail: L(lang,
+        `${where}: ${inv.contract} üzerinde harcayıcı ${String(inv.args[1])} için miktar ${amount?.toString() ?? "?"}. Yetki, imzaladığınız işlemin amacı dışında verilmiş olabilir.`,
+        `${where}: on ${inv.contract}, spender ${String(inv.args[1])}, amount ${amount?.toString() ?? "?"}. The allowance may be granted for a purpose other than the one you are signing for.`),
       path: inv.path,
     });
   }
   if (UPGRADE_FNS.has(inv.fn)) {
     out.push({
       id: "upgrade", severity: "critical",
-      title: "Kontrat kodu değiştirme yetkisi",
-      detail: `${where}: ${inv.fn} çağrısı ${inv.contract} kontratının kodunu değiştirebilir.`,
+      title: L(lang, "Kontrat kodu değiştirme yetkisi", "Permission to change contract code"),
+      detail: L(lang, `${where}: ${inv.fn} çağrısı ${inv.contract} kontratının kodunu değiştirebilir.`, `${where}: the ${inv.fn} call can change the code of contract ${inv.contract}.`),
       path: inv.path,
     });
   }
   if (ADMIN_FNS.has(inv.fn)) {
     out.push({
       id: "admin-change", severity: "high",
-      title: "Yönetici / yetki devri",
-      detail: `${where}: ${inv.fn}(${inv.args.map(String).join(", ")}) yönetim yetkisini değiştirir.`,
+      title: L(lang, "Yönetici / yetki devri", "Admin / ownership transfer"),
+      detail: L(lang, `${where}: ${inv.fn}(${inv.args.map(String).join(", ")}) yönetim yetkisini değiştirir.`, `${where}: ${inv.fn}(${inv.args.map(String).join(", ")}) changes administrative authority.`),
       path: inv.path,
     });
   }
@@ -261,29 +296,33 @@ function judge(inv: Invocation, top: string, opts: AnalyzeOptions): Finding[] {
     out.push({
       id: "nested-transfer",
       severity: unexpected ? "high" : "medium",
-      title: unexpected ? "Beklenmeyen alıcıya iç içe token hareketi" : "İç içe token hareketi",
-      detail: `${where}: ${inv.fn}${to ? ` → ${to}` : ""} (${inv.contract}). Üst düzey işlem "${top}" bunu açıkça belirtmiyor olabilir.`,
+      title: unexpected
+        ? L(lang, "Beklenmeyen alıcıya iç içe token hareketi", "Nested token movement to an unexpected recipient")
+        : L(lang, "İç içe token hareketi", "Nested token movement"),
+      detail: L(lang,
+        `${where}: ${inv.fn}${to ? ` → ${to}` : ""} (${inv.contract}). Üst düzey işlem "${top}" bunu açıkça belirtmiyor olabilir.`,
+        `${where}: ${inv.fn}${to ? ` → ${to}` : ""} (${inv.contract}). The top-level action "${top}" may not state this explicitly.`),
       path: inv.path,
     });
   }
   if (nested && opts.knownContracts && !opts.knownContracts.includes(inv.contract) && inv.contract !== "-") {
     out.push({
       id: "unknown-contract", severity: "medium",
-      title: "Bilinmeyen kontrata iç çağrı",
-      detail: `${where}: ${inv.contract}.${inv.fn} bilinen kontrat listesinde değil.`,
+      title: L(lang, "Bilinmeyen kontrata iç çağrı", "Inner call to an unknown contract"),
+      detail: L(lang, `${where}: ${inv.contract}.${inv.fn} bilinen kontrat listesinde değil.`, `${where}: ${inv.contract}.${inv.fn} is not in the known-contract list.`),
       path: inv.path,
     });
   }
   if (inv.fn === "<create_contract>") {
     out.push({
       id: "create-contract", severity: "high",
-      title: "Yetkilendirilmiş kontrat oluşturma",
-      detail: `${where}: işlem yeni bir kontrat dağıtımını yetkilendiriyor.`,
+      title: L(lang, "Yetkilendirilmiş kontrat oluşturma", "Authorized contract creation"),
+      detail: L(lang, `${where}: işlem yeni bir kontrat dağıtımını yetkilendiriyor.`, `${where}: the transaction authorizes deploying a new contract.`),
       path: inv.path,
     });
   }
   if (inv.depth > 3) {
-    out.push({ id: "deep-nesting", severity: "info", title: "Derin iç içe çağrı", detail: `${where}: derinlik ${inv.depth}.`, path: inv.path });
+    out.push({ id: "deep-nesting", severity: "info", title: L(lang, "Derin iç içe çağrı", "Deeply nested call"), detail: L(lang, `${where}: derinlik ${inv.depth}.`, `${where}: depth ${inv.depth}.`), path: inv.path });
   }
   return out;
 }
@@ -303,8 +342,8 @@ export function analyze(tx: DecodedTx, opts: AnalyzeOptions = {}): Analysis {
   } else {
     findings.push({
       id: "deploy", severity: "medium",
-      title: tx.hostFunction.type === "upload_wasm" ? "WASM yükleme" : "Kontrat oluşturma",
-      detail: "İşlem yeni kod yüklüyor/dağıtıyor.", path: tx.hostFunction.type,
+      title: tx.hostFunction.type === "upload_wasm" ? L(opts.lang, "WASM yükleme", "WASM upload") : L(opts.lang, "Kontrat oluşturma", "Contract creation"),
+      detail: L(opts.lang, "İşlem yeni kod yüklüyor/dağıtıyor.", "The transaction uploads/deploys new code."), path: tx.hostFunction.type,
     });
   }
   for (const a of tx.auth) {
@@ -312,8 +351,10 @@ export function analyze(tx: DecodedTx, opts: AnalyzeOptions = {}): Analysis {
     if (a.expirationLedger !== undefined && opts.latestLedger !== undefined && a.expirationLedger - opts.latestLedger > 2 * DAY_IN_LEDGERS) {
       findings.push({
         id: "long-lived-auth", severity: "medium",
-        title: "Uzun ömürlü imza yetkisi",
-        detail: `Yetki ${a.expirationLedger - opts.latestLedger} ledger (~${((a.expirationLedger - opts.latestLedger) / DAY_IN_LEDGERS).toFixed(1)} gün) geçerli.`,
+        title: L(opts.lang, "Uzun ömürlü imza yetkisi", "Long-lived signing authorization"),
+        detail: L(opts.lang,
+          `Yetki ${a.expirationLedger - opts.latestLedger} ledger (~${((a.expirationLedger - opts.latestLedger) / DAY_IN_LEDGERS).toFixed(1)} gün) geçerli.`,
+          `The authorization is valid for ${a.expirationLedger - opts.latestLedger} ledgers (~${((a.expirationLedger - opts.latestLedger) / DAY_IN_LEDGERS).toFixed(1)} days).`),
         path: a.root.path,
       });
     }
@@ -322,11 +363,13 @@ export function analyze(tx: DecodedTx, opts: AnalyzeOptions = {}): Analysis {
   if (opts.pqReadiness) {
     findings.push({
       id: "pq-envelope-ed25519", severity: "info",
-      title: "İşlem zarfı: Ed25519 (protokol gereği)",
-      detail: `İşlemi gönderen hesap ${tx.source.slice(0, 4)}…${tx.source.slice(-4)}; zarf imzası Ed25519'dur. Protokol 30'da kuantuma dayanıklı yetkilendirme yalnızca kontrat hesaplarının __check_auth adımındadır, zarfta değil.`,
+      title: L(opts.lang, "İşlem zarfı: Ed25519 (protokol gereği)", "Transaction envelope: Ed25519 (required by the protocol)"),
+      detail: L(opts.lang,
+        `İşlemi gönderen hesap ${tx.source.slice(0, 4)}…${tx.source.slice(-4)}; zarf imzası Ed25519'dur. Protokol 30'da kuantuma dayanıklı yetkilendirme yalnızca kontrat hesaplarının __check_auth adımındadır, zarfta değil.`,
+        `The account submitting the transaction is ${tx.source.slice(0, 4)}…${tx.source.slice(-4)}; the envelope signature is Ed25519. In protocol 30, quantum-resistant authorization exists only in contract accounts' __check_auth step, not in the envelope.`),
       path: "(zarf)",
     });
-    findings.push(...pqReadinessFindings(tx.auth));
+    findings.push(...pqReadinessFindings(tx.auth, opts.lang));
   }
 
   // Aynı bulguyu (id+path+detail) iki kez raporlama (üst düzey çağrı ve auth ağacı aynı düğümü içerebilir).
@@ -353,22 +396,28 @@ export function renderTree(inv: Invocation, indent = ""): string {
   return [line, ...inv.subs.map((s) => renderTree(s, indent + "  └ "))].join("\n");
 }
 
-export function renderReport(tx: DecodedTx, result: Analysis): string {
-  const icon = { block: "🛑 İMZALAMA (BLOCK)", review: "⚠️ İNCELE (REVIEW)", ok: "✅ Gizli risk bulunmadı (OK)" }[result.verdict];
-  const lines: string[] = ["✈️ FlightCheck, imza öncesi analiz", ""];
-  lines.push(`Kaynak hesap : ${short(tx.source)}`);
-  lines.push(`İşlem karması: ${tx.txHash}`);
+export function renderReport(tx: DecodedTx, result: Analysis, lang?: Lang): string {
+  const icon = {
+    block: L(lang, "🛑 İMZALAMA (BLOCK)", "🛑 DO NOT SIGN (BLOCK)"),
+    review: L(lang, "⚠️ İNCELE (REVIEW)", "⚠️ REVIEW"),
+    ok: L(lang, "✅ Gizli risk bulunmadı (OK)", "✅ No hidden risk found (OK)"),
+  }[result.verdict];
+  const lines: string[] = [L(lang, "✈️ FlightCheck, imza öncesi analiz", "✈️ FlightCheck, pre-signing analysis"), ""];
+  lines.push(`${L(lang, "Kaynak hesap : ", "Source account: ")}${short(tx.source)}`);
+  lines.push(`${L(lang, "İşlem karması: ", "Tx hash       : ")}${tx.txHash}`);
   if (tx.hostFunction.type === "invoke_contract") {
-    lines.push(`Çağrı        : ${renderTree(tx.hostFunction.invocation)}`);
+    lines.push(`${L(lang, "Çağrı        : ", "Call          : ")}${renderTree(tx.hostFunction.invocation)}`);
   } else {
-    lines.push(`İşlem tipi   : ${tx.hostFunction.type}`);
+    lines.push(`${L(lang, "İşlem tipi   : ", "Tx type       : ")}${tx.hostFunction.type}`);
   }
+  const own = L(lang, "kaynak hesap", "source account");
   tx.auth.forEach((a, i) => {
-    lines.push(`Yetki #${i + 1}     : ${a.credential === "address" ? short(a.address!) : "kaynak hesap"}${a.expirationLedger ? ` (ledger ${a.expirationLedger}'e kadar)` : ""}`);
+    const until = a.expirationLedger ? L(lang, ` (ledger ${a.expirationLedger}'e kadar)`, ` (until ledger ${a.expirationLedger})`) : "";
+    lines.push(`${L(lang, `Yetki #${i + 1}     : `, `Auth #${i + 1}       : `)}${a.credential === "address" ? short(a.address!) : own}${until}`);
     lines.push(renderTree(a.root, "   "));
   });
   lines.push("");
-  lines.push(`Karar: ${icon}`);
+  lines.push(`${L(lang, "Karar: ", "Verdict: ")}${icon}`);
   for (const f of result.findings) lines.push(`  [${f.severity.toUpperCase()}] ${f.title}: ${f.detail}`);
   return lines.join("\n");
 }
@@ -419,7 +468,7 @@ function instanceOf(entryB64: string | null | undefined): InstanceView | undefin
 
 const ADMIN_STORAGE_KEYS = /^\["?(admin|owner|authority|governor)"?\]$|^"?(admin|owner|authority)"?$/i;
 
-export function analyzeSimulation(sim: SimulationResult): Finding[] {
+export function analyzeSimulation(sim: SimulationResult, lang?: Lang): Finding[] {
   const out: Finding[] = [];
   for (const sc of sim.stateChanges ?? []) {
     let before: InstanceView | undefined, after: InstanceView | undefined;
@@ -433,8 +482,10 @@ export function analyzeSimulation(sim: SimulationResult): Finding[] {
     if (before.wasm && after.wasm && before.wasm !== after.wasm) {
       out.push({
         id: "wasm-changed", severity: "critical",
-        title: "Kontrat kodu değişiyor (simülasyon)",
-        detail: `${after.contract} kontratının WASM karması ${before.wasm.slice(0, 8)}… → ${after.wasm.slice(0, 8)}… olarak değişiyor. Bu, yetki ağacında görünmeyen bir kod güncellemesidir.`,
+        title: L(lang, "Kontrat kodu değişiyor (simülasyon)", "Contract code changes (simulation)"),
+        detail: L(lang,
+          `${after.contract} kontratının WASM karması ${before.wasm.slice(0, 8)}… → ${after.wasm.slice(0, 8)}… olarak değişiyor. Bu, yetki ağacında görünmeyen bir kod güncellemesidir.`,
+          `The WASM hash of contract ${after.contract} changes from ${before.wasm.slice(0, 8)}… to ${after.wasm.slice(0, 8)}…. This is a code update that does not appear in the authorization tree.`),
         path: "stateChanges",
       });
     }
@@ -443,7 +494,7 @@ export function analyzeSimulation(sim: SimulationResult): Finding[] {
       if (ADMIN_STORAGE_KEYS.test(k) && old !== undefined && JSON.stringify(old) !== JSON.stringify(v)) {
         out.push({
           id: "admin-storage-changed", severity: "high",
-          title: "Yönetici/sahip kaydı değişiyor (simülasyon)",
+          title: L(lang, "Yönetici/sahip kaydı değişiyor (simülasyon)", "Admin/owner record changes (simulation)"),
           detail: `${after.contract}: ${k} ${JSON.stringify(old)} → ${JSON.stringify(v)}.`,
           path: "stateChanges",
         });
@@ -456,7 +507,7 @@ export function analyzeSimulation(sim: SimulationResult): Finding[] {
 /** Yetki ağacı + simülasyon bulgularını tek karara birleştirir. */
 export function analyzeWithSimulation(tx: DecodedTx, sim: SimulationResult, opts: AnalyzeOptions = {}): Analysis {
   const base = analyze(tx, opts);
-  const findings = [...base.findings, ...analyzeSimulation(sim)];
+  const findings = [...base.findings, ...analyzeSimulation(sim, opts.lang)];
   const rank: Record<Severity, number> = { critical: 0, high: 1, medium: 2, info: 3 };
   findings.sort((x, y) => rank[x.severity] - rank[y.severity]);
   const verdict: Verdict = findings.some((f) => f.severity === "critical") ? "block" : findings.some((f) => f.severity === "high") ? "review" : "ok";
