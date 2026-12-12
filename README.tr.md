@@ -11,7 +11,7 @@ Soroban için iki parçalı güvenlik aracı:
 1. **Geliştirici CI aracı:** derlenmiş WASM üzerinden maliyet ölçümü, PR'da snapshot + diff tablosu, eşik kontrolü, TTL zaman atlama testi.
 2. **İmza öncesi Clear-Signing Firewall:** Soroban XDR / auth ağacı çözümü, Ledger hash doğrulaması, Attack Lab.
 
-**Canlı demo (tarayıcıda, kurulum yok; sayfada TR/EN düğmesi var):** https://mehmetusa1.github.io/soroban-flightcheck/ — sayfanın ağ erişimi kapalıdır, yapıştırdığınız veri sayfadan çıkmaz, hiçbir şey imzalanmaz.
+**Canlı demo (tarayıcıda, kurulum yok; sayfada TR/EN düğmesi var):** https://sorobanflightcheck.vercel.app/ (yedek adres: https://mehmetusa1.github.io/soroban-flightcheck/) — sayfanın ağ erişimi kapalıdır, yapıştırdığınız veri sayfadan çıkmaz, hiçbir şey imzalanmaz.
 
 ![FlightCheck demo: gizli drainer işlemi İMZALAMA kararı alır, temiz işlem geçer](docs/demo/flightcheck-demo.gif)
 

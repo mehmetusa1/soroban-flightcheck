@@ -11,7 +11,7 @@ A two-part security tool for Soroban:
 1. **Developer CI tool:** cost measurement on the compiled WASM, a snapshot + diff table on every PR, a threshold check, and a TTL time-travel test.
 2. **Pre-signing Clear-Signing Firewall:** decodes the Soroban XDR / authorization tree, verifies the Ledger hash, and ships an Attack Lab.
 
-**Live demo (in your browser, nothing to install; the page has a TR/EN switch):** https://mehmetusa1.github.io/soroban-flightcheck/. The page has network access blocked, so whatever you paste never leaves it, and nothing is signed or sent.
+**Live demo (in your browser, nothing to install; the page has a TR/EN switch):** https://sorobanflightcheck.vercel.app/ (mirror: https://mehmetusa1.github.io/soroban-flightcheck/). The page has network access blocked, so whatever you paste never leaves it, and nothing is signed or sent.
 
 ![FlightCheck demo: the hidden-drainer transaction gets a DO NOT SIGN verdict, the clean one passes](docs/demo/flightcheck-demo.gif)
 
