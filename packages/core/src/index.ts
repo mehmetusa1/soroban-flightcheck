@@ -134,12 +134,20 @@ function decodeAuth(e: xdr.SorobanAuthorizationEntry): AuthEntry {
  * stellar-base'in tanımadığı bir XDR türü (ör. yeni protokolün eklediği yetki kimlik türü) işlemin hiç çözülememesine yol açar.
  * Bu ham hatayı, ne olduğunu ve ne yapılacağını söyleyen bir iletiye çevirir. İşlem YİNE de çözülmez/imzalanmaz.
  */
+/** Protokol 27 (CAP-0071) ile gelen, bu sürümün henüz çözemediği yetki kimlik türleri. */
+const KNOWN_FUTURE_TYPES: Record<string, string> = {
+  "SorobanCredentialsType:2": "ADDRESS_V2, CAP-0071",
+  "SorobanCredentialsType:3": "ADDRESS_WITH_DELEGATES, CAP-0071",
+};
+
 function explainXdrError(e: unknown): never {
   const m = e instanceof Error ? /^XDR Read Error: unknown (\w+) member for value (-?\d+)/.exec(e.message) : null;
   if (!m) throw e;
+  const known = KNOWN_FUTURE_TYPES[`${m[1]}:${m[2]}`];
+  const what = known ? `${m[1]} = ${m[2]} (${known})` : `${m[1]} = ${m[2]}`;
   throw new LocalizedError(
-    `İşlemde bu sürümün tanımadığı bir tür var: ${m[1]} = ${m[2]}. İşlem güvenle çözümlenemedi (bu, yeni bir protokol özelliği olabilir); İMZALAMA. FlightCheck'i ve @stellar/stellar-base'i güncelleyin.`,
-    `The transaction contains a type this version does not recognize: ${m[1]} = ${m[2]}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-base.`,
+    `İşlemde bu sürümün tanımadığı bir tür var: ${what}. İşlem güvenle çözümlenemedi (bu, yeni bir protokol özelliği olabilir); İMZALAMA. FlightCheck'i ve @stellar/stellar-base'i güncelleyin.`,
+    `The transaction contains a type this version does not recognize: ${what}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-base.`,
   );
 }
 

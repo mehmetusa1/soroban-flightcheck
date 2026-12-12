@@ -207,6 +207,17 @@ test("tanınmayan yetki kimlik türü sessizce kaynak hesap sayılmaz: anlaşıl
   );
 });
 
+test("Protokol 27 kimlik türleri (2 = ADDRESS_V2, 3 = ADDRESS_WITH_DELEGATES) adıyla anılır, çözümlenmez", () => {
+  for (const [v, name] of [[2, "ADDRESS_V2"], [3, "ADDRESS_WITH_DELEGATES"]] as const) {
+    assert.throws(
+      () => decodeTransaction(withCredentialType(scenarioHiddenDrainer(c), v)),
+      (e: unknown) => e instanceof LocalizedError && e.en.includes(`= ${v} (${name}, CAP-0071)`) && e.message.includes(name) && /DO NOT SIGN/.test(e.en),
+    );
+  }
+  // 4 henüz tanımlı olmayan bir değer: adsız kalır
+  assert.throws(() => decodeTransaction(withCredentialType(scenarioHiddenDrainer(c), 4)), (e: unknown) => e instanceof LocalizedError && /= 4\./.test(e.en));
+});
+
 test("kaynak hesap kimlik türü ve adres kimlik türü doğru etiketlenir", () => {
   const good = scenarioHiddenDrainer(c);
   assert.equal(decodeTransaction(good).auth[0]!.credential, "address");

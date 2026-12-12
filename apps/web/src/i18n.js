@@ -164,7 +164,7 @@ const MESSAGE_MAP = [
   [/^Ledger Stellar uygulamasında 'hash signing' kapalı/, () => "'Hash signing' is off in the Ledger Stellar app. Turn it on in the app settings for Soroban transactions."],
   [/^İşlem BLOCK kararı aldı/, () => "The transaction got a BLOCK verdict; it cannot be signed."],
   [/^İşlem incelenmeli \(REVIEW\)/, () => "The transaction needs review (REVIEW); confirm that you accept the risk."],
-  [/^İşlemde bu sürümün tanımadığı bir tür var: (\w+) = (-?\d+)/, (m) => `The transaction contains a type this version does not recognize: ${m[1]} = ${m[2]}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-base.`],
+  [/^İşlemde bu sürümün tanımadığı bir tür var: (\w+) = (-?\d+)(?: \(([^)]*)\))?\./, (m) => `The transaction contains a type this version does not recognize: ${m[1]} = ${m[2]}${m[3] ? ` (${m[3]})` : ""}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-base.`],
   [/^Yetki girdisinin kimlik türü \((\w+)\) tanınmıyor/, (m) => `The authorization entry's credential type (${m[1]}) is not recognized; who authorizes could not be verified.`],
   [/^Ağ "(.+)" desteklenmiyor/, (m) => `Network "${m[1]}" is not supported (testnet and local only). This demo does not support mainnet.`],
 ];
