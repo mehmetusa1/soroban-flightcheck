@@ -55,5 +55,5 @@ const examples = [
 writeFileSync(p(dist, "examples.js"), `export const EXAMPLES = ${JSON.stringify(examples, null, 1)};\n`);
 
 // 4) statik dosyalar
-for (const f of ["index.html", "app.js", "style.css"]) copyFileSync(p(new URL("src/", import.meta.url), f), p(dist, f));
+for (const f of ["index.html", "app.js", "i18n.js", "style.css"]) copyFileSync(p(new URL("src/", import.meta.url), f), p(dist, f));
 console.log("dist hazır: apps/web/dist");

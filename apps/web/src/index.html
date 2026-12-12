@@ -1,78 +1,82 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Ağ erişimi tamamen kapalı: veri tarayıcıdan çıkamaz. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>Soroban FlightCheck · imza öncesi güvenlik duvarı</title>
+  <title>Soroban FlightCheck · pre-signing firewall</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
-    <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" width="84" height="84" role="img" aria-label="Soroban FlightCheck logosu"><title>Soroban FlightCheck</title><rect width="2048" height="2048" rx="470" fill="#a82a55"/><g transform="translate(1024 1024) scale(.86) translate(-1021 -1020)"><path d="M 1587.87 508.137 L 1588.09 508.273 L 1588.06 509.416 C 1543.46 552.81 1500.35 594.197 1456.88 639.196 C 1406.1 692.023 1357.13 746.563 1310.05 802.722 C 1252.91 870.777 1199.52 939.495 1154.26 1016.08 C 1117.14 1078.9 1084.41 1143.95 1051.88 1209.15 C 1008.24 1296.96 965.238 1385.09 922.883 1473.53 L 870.522 1582.89 C 852.454 1620.58 843.056 1650.33 807.586 1675.84 C 773.792 1700.32 731.632 1710.31 690.449 1703.59 C 659.181 1698.42 630.489 1683.08 608.807 1659.97 C 591.166 1641.19 579.777 1617.07 567.114 1594.54 L 521.942 1514.58 C 480.824 1443.19 444.086 1381.8 396.04 1314.6 C 354.66 1259.37 323.023 1224.39 273.471 1177.43 C 277.509 1175.02 281.616 1172.72 285.788 1170.54 C 322.306 1151.56 370.293 1144.76 410.636 1150.98 C 517.936 1167.52 583.524 1238.35 636.192 1324.91 C 644.229 1338.14 652.105 1351.48 659.818 1364.91 C 670.273 1383.35 682.584 1410.86 704.788 1417.1 C 727.89 1423.59 746.278 1407.87 755.514 1388.1 C 762.535 1373.06 770.082 1357.76 777.312 1342.7 C 789.452 1317.69 801.798 1292.77 814.347 1267.96 C 848.181 1200.71 886.917 1128.49 927.083 1064.78 C 963.143 1006.71 1005.16 952.551 1052.46 903.195 C 1138.3 814.259 1256.41 726.565 1358.23 655.106 C 1412.45 616.889 1467.89 580.418 1524.45 545.751 C 1544.9 533.281 1566.94 519.515 1587.87 508.137 z" fill="#f3e9d2"/><path d="M 685.317 776.716 C 804.683 722.945 925.117 671.576 1046.55 622.641 L 1386.69 481.397 L 1617.77 385.618 L 1691.01 355.39 C 1707.82 348.368 1724.71 340.79 1741.91 334.978 C 1752.67 331.341 1765.8 337.581 1769.86 348.158 C 1772.8 355.85 1770.94 362.076 1768.66 369.649 C 1747.07 438.364 1724.8 507.158 1702.7 575.706 L 1593.09 916.539 L 1538.86 1083.78 L 1523.97 1130.06 C 1521.32 1138.29 1518.67 1147.67 1515.08 1155.49 C 1510.25 1166.03 1494.73 1170.56 1484.9 1164.31 C 1470.71 1155.29 1457.49 1144.25 1443.93 1134.18 L 1358.63 1070.04 C 1345.71 1060.31 1329.82 1047.66 1316.7 1038.76 C 1186.8 1123.05 1102.99 1247.31 1026.55 1379.28 C 1013.76 1401.12 1001.46 1423.23 989.649 1445.61 C 985.628 1453.11 976.281 1469.63 973.222 1477.09 L 971.61 1476.41 C 1012.58 1379.93 1056.86 1284.89 1104.36 1191.45 C 1136.32 1128.71 1169.89 1065.56 1209.66 1007.43 C 1220.86 991.06 1233.68 975.601 1248.34 962.355 C 1287.55 926.907 1311.81 955.508 1342.99 979.232 L 1428.17 1044.02 C 1442.33 1054.76 1471.93 1084.53 1482.72 1055.46 C 1491.9 1030.73 1499.43 1005.24 1507.49 980.085 L 1556.67 826.291 L 1634.82 581.026 C 1647.77 540.404 1660.76 499.813 1673.5 459.109 C 1676.65 449.029 1674.18 438.75 1663.74 434.182 C 1658.39 431.841 1652.12 433.539 1647.03 435.626 C 1603.9 453.365 1560.94 472.083 1517.9 490.025 L 1239.99 604.724 L 991.24 706.506 L 912.041 738.754 C 897.441 744.692 882.467 750.827 868.317 756.854 C 860.183 760.318 855.033 769.699 860.055 773.718 C 871.645 782.991 906.336 794.825 918.739 799.794 C 947.336 811.298 975.779 823.18 1004.06 835.439 C 1017.4 841.222 1035.47 848.697 1048.21 855.09 C 1030.58 870.218 1016.13 883.321 1000.66 900.863 C 922.286 853.062 834.451 818.472 746.441 793.267 C 727.365 787.803 704.48 780.863 685.317 776.716 z" fill="#f3e9d2"/></g></svg>
+    <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" width="84" height="84" role="img" aria-label="Soroban FlightCheck logo"><title>Soroban FlightCheck</title><rect width="2048" height="2048" rx="470" fill="#a82a55"/><g transform="translate(1024 1024) scale(.86) translate(-1021 -1020)"><path d="M 1587.87 508.137 L 1588.09 508.273 L 1588.06 509.416 C 1543.46 552.81 1500.35 594.197 1456.88 639.196 C 1406.1 692.023 1357.13 746.563 1310.05 802.722 C 1252.91 870.777 1199.52 939.495 1154.26 1016.08 C 1117.14 1078.9 1084.41 1143.95 1051.88 1209.15 C 1008.24 1296.96 965.238 1385.09 922.883 1473.53 L 870.522 1582.89 C 852.454 1620.58 843.056 1650.33 807.586 1675.84 C 773.792 1700.32 731.632 1710.31 690.449 1703.59 C 659.181 1698.42 630.489 1683.08 608.807 1659.97 C 591.166 1641.19 579.777 1617.07 567.114 1594.54 L 521.942 1514.58 C 480.824 1443.19 444.086 1381.8 396.04 1314.6 C 354.66 1259.37 323.023 1224.39 273.471 1177.43 C 277.509 1175.02 281.616 1172.72 285.788 1170.54 C 322.306 1151.56 370.293 1144.76 410.636 1150.98 C 517.936 1167.52 583.524 1238.35 636.192 1324.91 C 644.229 1338.14 652.105 1351.48 659.818 1364.91 C 670.273 1383.35 682.584 1410.86 704.788 1417.1 C 727.89 1423.59 746.278 1407.87 755.514 1388.1 C 762.535 1373.06 770.082 1357.76 777.312 1342.7 C 789.452 1317.69 801.798 1292.77 814.347 1267.96 C 848.181 1200.71 886.917 1128.49 927.083 1064.78 C 963.143 1006.71 1005.16 952.551 1052.46 903.195 C 1138.3 814.259 1256.41 726.565 1358.23 655.106 C 1412.45 616.889 1467.89 580.418 1524.45 545.751 C 1544.9 533.281 1566.94 519.515 1587.87 508.137 z" fill="#f3e9d2"/><path d="M 685.317 776.716 C 804.683 722.945 925.117 671.576 1046.55 622.641 L 1386.69 481.397 L 1617.77 385.618 L 1691.01 355.39 C 1707.82 348.368 1724.71 340.79 1741.91 334.978 C 1752.67 331.341 1765.8 337.581 1769.86 348.158 C 1772.8 355.85 1770.94 362.076 1768.66 369.649 C 1747.07 438.364 1724.8 507.158 1702.7 575.706 L 1593.09 916.539 L 1538.86 1083.78 L 1523.97 1130.06 C 1521.32 1138.29 1518.67 1147.67 1515.08 1155.49 C 1510.25 1166.03 1494.73 1170.56 1484.9 1164.31 C 1470.71 1155.29 1457.49 1144.25 1443.93 1134.18 L 1358.63 1070.04 C 1345.71 1060.31 1329.82 1047.66 1316.7 1038.76 C 1186.8 1123.05 1102.99 1247.31 1026.55 1379.28 C 1013.76 1401.12 1001.46 1423.23 989.649 1445.61 C 985.628 1453.11 976.281 1469.63 973.222 1477.09 L 971.61 1476.41 C 1012.58 1379.93 1056.86 1284.89 1104.36 1191.45 C 1136.32 1128.71 1169.89 1065.56 1209.66 1007.43 C 1220.86 991.06 1233.68 975.601 1248.34 962.355 C 1287.55 926.907 1311.81 955.508 1342.99 979.232 L 1428.17 1044.02 C 1442.33 1054.76 1471.93 1084.53 1482.72 1055.46 C 1491.9 1030.73 1499.43 1005.24 1507.49 980.085 L 1556.67 826.291 L 1634.82 581.026 C 1647.77 540.404 1660.76 499.813 1673.5 459.109 C 1676.65 449.029 1674.18 438.75 1663.74 434.182 C 1658.39 431.841 1652.12 433.539 1647.03 435.626 C 1603.9 453.365 1560.94 472.083 1517.9 490.025 L 1239.99 604.724 L 991.24 706.506 L 912.041 738.754 C 897.441 744.692 882.467 750.827 868.317 756.854 C 860.183 760.318 855.033 769.699 860.055 773.718 C 871.645 782.991 906.336 794.825 918.739 799.794 C 947.336 811.298 975.779 823.18 1004.06 835.439 C 1017.4 841.222 1035.47 848.697 1048.21 855.09 C 1030.58 870.218 1016.13 883.321 1000.66 900.863 C 922.286 853.062 834.451 818.472 746.441 793.267 C 727.365 787.803 704.48 780.863 685.317 776.716 z" fill="#f3e9d2"/></g></svg>
+    <div class="lang" role="group" data-i18n-aria="langLabel">
+      <button type="button" class="ghost" data-lang="tr" lang="tr" aria-pressed="false">TR</button>
+      <button type="button" class="ghost" data-lang="en" lang="en" aria-pressed="false">EN</button>
+    </div>
     <h1><span class="kicker" lang="en">Soroban</span><span class="big" lang="en">FlightCheck</span></h1>
-    <p class="tag"><strong>TESTNET DEMO</strong> · Veri bu sayfadan çıkmaz (ağ erişimi kapalı) · Hiçbir şey imzalanmaz</p>
+    <p class="tag"><strong data-i18n="tagStrong">TESTNET DEMO</strong> · <span data-i18n="tagRest"></span></p>
   </header>
 
   <main>
     <section class="panel" aria-labelledby="in-h">
-      <h2 id="in-h">1. İşlem</h2>
-      <div class="examples" role="group" aria-label="Örnekler"></div>
+      <h2 id="in-h" data-i18n="inH"></h2>
+      <div class="examples" role="group" data-i18n-aria="examples"></div>
 
-      <label for="xdr">İşlem XDR (base64)</label>
+      <label for="xdr" data-i18n="xdrLabel"></label>
       <textarea id="xdr" rows="6" spellcheck="false" placeholder="AAAAAgAAAA…"></textarea>
 
-      <label for="sim">Simülasyon sonucu (JSON, isteğe bağlı: <code>stateChanges</code>)</label>
+      <label for="sim" data-i18n="simLabel"></label>
       <textarea id="sim" rows="4" spellcheck="false" placeholder='{"stateChanges": [...]}'></textarea>
 
-      <label for="recipients">Beklenen alıcılar (virgülle, isteğe bağlı)</label>
-      <input id="recipients" type="text" spellcheck="false" placeholder="G… veya C… adresleri">
+      <label for="recipients" data-i18n="recLabel"></label>
+      <input id="recipients" type="text" spellcheck="false" data-i18n-ph="recPh">
 
-      <label class="inline"><input type="checkbox" id="pq"> Kuantum hazırlık notlarını göster (yalnızca bilgi, karara etki etmez)</label>
+      <label class="inline"><input type="checkbox" id="pq"> <span data-i18n="pqLabel"></span></label>
 
-      <button id="analyze" type="button">Analiz et</button>
+      <button id="analyze" type="button" data-i18n="analyze"></button>
       <p id="error" class="error" role="alert" hidden></p>
     </section>
 
     <section class="panel" aria-labelledby="out-h" aria-live="polite">
-      <h2 id="out-h">2. Sonuç</h2>
-      <div id="empty" class="muted">Bir örnek seçin ya da XDR yapıştırıp “Analiz et”e basın.</div>
+      <h2 id="out-h" data-i18n="outH"></h2>
+      <div id="empty" class="muted" data-i18n="empty"></div>
       <div id="result" hidden>
         <div id="verdict" class="verdict"></div>
 
-        <h3>İşlem karması</h3>
+        <h3 data-i18n="hashH"></h3>
         <p class="hash"><code id="hash"></code></p>
-        <label for="device-hash">Donanım cüzdanında (Ledger) gördüğünüz karma</label>
-        <input id="device-hash" type="text" spellcheck="false" placeholder="Cihaz ekranındaki karmayı yazın (tamamı ya da ilk/son 8 karakter)">
+        <label for="device-hash" data-i18n="deviceHashLabel"></label>
+        <input id="device-hash" type="text" spellcheck="false" data-i18n-ph="deviceHashPh">
         <p id="hash-check" class="muted"></p>
 
-        <h3>Çağrı ve yetki ağacı</h3>
+        <h3 data-i18n="treeH"></h3>
         <div id="tree"></div>
 
-        <h3>Bulgular</h3>
+        <h3 data-i18n="findingsH"></h3>
         <ul id="findings" class="findings"></ul>
 
-        <h3>Ledger ile imza (çevrimdışı, gönderilmez)</h3>
+        <h3 data-i18n="signH"></h3>
         <fieldset class="mode">
-          <legend>Cihaz</legend>
-          <label class="inline"><input type="radio" name="mode" value="simulated" checked> Cihazsız (simüle cihaz)</label>
-          <label class="inline"><input type="radio" name="mode" value="ledger"> Gerçek Ledger (USB / WebHID)</label>
+          <legend data-i18n="deviceLegend"></legend>
+          <label class="inline"><input type="radio" name="mode" value="simulated" checked> <span data-i18n="modeSim"></span></label>
+          <label class="inline"><input type="radio" name="mode" value="ledger"> <span data-i18n="modeLedger"></span></label>
         </fieldset>
-        <button id="connect" type="button" class="ghost">Bağlan</button>
-        <p id="device-info" class="muted">Henüz bağlı değil.</p>
-        <label class="inline"><input type="checkbox" id="accept-risk"> Riski anlıyorum (yalnızca İNCELE kararında geçerli)</label>
-        <button id="sign" type="button" disabled>Cihazda imzala</button>
-        <p id="sign-note" class="muted">BLOCK kararında imza düğmesi kapalıdır. İmza çevrimdışı üretilir, ağa gönderilmez.</p>
+        <button id="connect" type="button" class="ghost" data-i18n="connect"></button>
+        <p id="device-info" class="muted"></p>
+        <label class="inline"><input type="checkbox" id="accept-risk"> <span data-i18n="acceptRisk"></span></label>
+        <button id="sign" type="button" disabled data-i18n="signBtn"></button>
+        <p id="sign-note" class="muted"></p>
         <div id="device-screen" class="device" hidden></div>
-        <label for="signed" id="signed-label" hidden>İmzalı işlem (XDR)</label>
+        <label for="signed" id="signed-label" hidden data-i18n="signedLabel"></label>
         <textarea id="signed" rows="4" readonly spellcheck="false" hidden></textarea>
       </div>
     </section>
   </main>
 
   <footer>
-    <p>FlightCheck bir demodur; yalnızca Stellar Testnet için. Güvenlik tavsiyesi değildir. · stellar-base (Apache-2.0) · MIT lisanslı</p>
+    <p data-i18n="footer"></p>
   </footer>
   <script src="vendor/stellar-base.min.js"></script>
   <script type="module" src="app.js"></script>

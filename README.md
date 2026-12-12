@@ -2,113 +2,125 @@
 
 # Soroban FlightCheck
 
-> **DEMO / TESTNET ONLY.** Bu proje bir demodur. Mainnet'e çıkarılmaz; tüm ölçümler, kontratlar ve işlemler **Stellar Testnet veya yerel (Quickstart) ağ** üzerindedir. Gerçek fon, gerçek anahtar kullanılmaz.
+🌐 [Türkçe](README.tr.md) · **English**
 
-Soroban için iki parçalı güvenlik aracı:
+> **DEMO / TESTNET ONLY.** This project is a demo. It is not meant for mainnet; every measurement, contract and transaction lives on **Stellar Testnet or a local (Quickstart) network**. No real funds or real keys are used.
 
-1. **Geliştirici CI aracı:** derlenmiş WASM üzerinden maliyet ölçümü, PR'da snapshot + diff tablosu, eşik kontrolü, TTL zaman atlama testi.
-2. **İmza öncesi Clear-Signing Firewall:** Soroban XDR / auth ağacı çözümü, Ledger hash doğrulaması, Attack Lab.
+A two-part security tool for Soroban:
 
-**Canlı demo (tarayıcıda, kurulum yok):** https://mehmetusa1.github.io/soroban-flightcheck/ — sayfanın ağ erişimi kapalıdır, yapıştırdığınız veri sayfadan çıkmaz, hiçbir şey imzalanmaz.
+1. **Developer CI tool:** cost measurement on the compiled WASM, a snapshot + diff table on every PR, a threshold check, and a TTL time-travel test.
+2. **Pre-signing Clear-Signing Firewall:** decodes the Soroban XDR / authorization tree, verifies the Ledger hash, and ships an Attack Lab.
 
-![FlightCheck demo: gizli drainer işlemi İMZALAMA kararı alır, temiz işlem geçer](docs/demo/flightcheck-demo.gif)
+**Live demo (in your browser, nothing to install; the page has a TR/EN switch):** https://mehmetusa1.github.io/soroban-flightcheck/. The page has network access blocked, so whatever you paste never leaves it, and nothing is signed or sent.
 
-*Yukarıda: "Gizli drainer" örneği sınırsız token harcama yetkisi (approve) yüzünden **İMZALAMA** kararı alır; temiz bir `deposit` işlemi geçer. Demo konuşma metni: [docs/demo/DEMO.md](docs/demo/DEMO.md).*
+![FlightCheck demo: the hidden-drainer transaction gets a DO NOT SIGN verdict, the clean one passes](docs/demo/flightcheck-demo.gif)
 
-## Bilmeniz gerekenler (dürüst durum)
+*Above: the "Hidden drainer" example gets a **DO NOT SIGN** verdict because of an unlimited token spending allowance (`approve`), while a clean `deposit` transaction passes. Demo narration script: [docs/demo/DEMO.md](docs/demo/DEMO.md) (Turkish).*
 
-- **Gerçek Ledger cihazıyla denenmedi.** İmza akışı simüle cihazla ve testlerle doğrulandı; WebHID kodu yazıldı ama fiziksel cihaz yok.
-- **Ölçümler yerel Soroban host'u ve testnet RPC'dir;** ana ağ ücretleri ölçülmedi. Ücret rakamı yalnızca RPC'den okunmalıdır.
-- **`restorePreamble` (arşivlenmiş kaydın geri yüklenmesi) henüz doğrulanmadı;** legacy kaydın TTL'i 2026-12-18'de dolunca denenecek.
-- npm paketi hazırlandı ama **yayınlanmadı**.
+## What you should know (honest status)
 
-Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur).
+- **Not tested with a real Ledger device.** The signing flow was verified with a simulated device and tests. The WebHID code is written, but there is no physical device.
+- **Measurements come from the local Soroban host and the testnet RPC;** mainnet fees were not measured. Read fee figures from the RPC only.
+- **`restorePreamble` (restoring an archived entry) is not verified yet;** it will be tried once the legacy entry's TTL expires on 2026-12-18.
+- The npm package is prepared but **not published**.
+- **Language:** the web page is bilingual (TR/EN). The CLI output, the PR comment from the GitHub Action, and most longer documents under `docs/` (reports, research notes, the demo script) are still in Turkish.
 
-## Durum
+Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; not in this repository).
 
-| Adım | İçerik | Durum |
+## Status
+
+| Step | Content | Status |
 | :--- | :--- | :--- |
-| 1 | Monorepo iskeleti, MIT lisansı | ✅ |
-| 2 | `contracts/demo-lab` kontratı (4 test, WASM 2.9 KB) | ✅ |
-| 3 | `crates/flightcheck-bench` (WASM ölçümü, `docs/examples/bench-demo-lab.json`) | ✅ |
-| 4 | TTL zaman atlama testi (`flightcheck-bench ttl`, `docs/examples/ttl-time-travel-demo-lab.json`) | ✅ |
-| 5a | snapshot / diff / eşik CLI (`packages/cli`, `docs/examples/pr-diff-example.md`) | ✅ |
-| 5b | GitHub Action + PR yorumu (`action.yml`): **GitHub'da gerçek PR üzerinde çalıştırıldı** (özel test deposu): tablo yorumu düştü, `deposit` +%55,1 ile eşiği aştı ve kontrol başarısız oldu, yeniden çalışınca yorum çoğalmadı | ✅ |
-| 5c | Testnet RPC çapraz kontrol (`docs/examples/testnet-crosscheck.json`): TTL ve CPU doğrulandı; `restorePreamble` doğrulaması **2026-12-18 sonrası** (legacy kaydın 7 günlük TTL’i dolunca) | 🟡 |
-| 6a | `@flightcheck/core`: XDR + yetki ağacı çözücü, risk motoru, `flightcheck decode` (9 test; yalnızca sentetik örnek işlemlerle denendi) | ✅ |
-| 6b | Gerçek testnet simülasyonuyla doğrulama + Attack Lab kontratları (`contracts/attack-lab`, `docs/examples/lab`, 12 core testi) | ✅ |
-| 6c | Web arayüzü (`apps/web`: derle `node build.mjs`, sun `node serve.mjs`; gerçek tarayıcıda denendi, ağ erişimi CSP ile kapalı, cihaz karması karşılaştırma alanı) | ✅ |
-| 6d | Ledger imza akışı: cihazsız (simüle cihaz) mod tarayıcıda ve testlerle doğrulandı; gerçek Ledger (WebHID) kodu yazıldı, paket tarayıcıda yükleniyor ama **fiziksel cihazla denenmedi** | 🟡 |
-| 5d | Genel senaryo modu (JSON ile herhangi bir WASM'ı ölç) + Action'ın ölçüm aracını kendi klasöründen derlemesi | ✅ yerelde ve GitHub'da denendi |
-| 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.md`) | ✅ tek kontrat; çıkarımlar raporda işaretli |
+| 1 | Monorepo skeleton, MIT license | ✅ |
+| 2 | `contracts/demo-lab` contract (4 tests, 2.9 KB WASM) | ✅ |
+| 3 | `crates/flightcheck-bench` (WASM measurement, `docs/examples/bench-demo-lab.json`) | ✅ |
+| 4 | TTL time-travel test (`flightcheck-bench ttl`, `docs/examples/ttl-time-travel-demo-lab.json`) | ✅ |
+| 5a | snapshot / diff / threshold CLI (`packages/cli`, `docs/examples/pr-diff-example.md`) | ✅ |
+| 5b | GitHub Action + PR comment (`action.yml`): **run on a real PR on GitHub** (private test repo): the table comment was posted, `deposit` rose +55.1% and crossed the threshold so the check failed, and re-running did not duplicate the comment | ✅ |
+| 5c | Testnet RPC cross-check (`docs/examples/testnet-crosscheck.json`): TTL and CPU verified; the `restorePreamble` check is **after 2026-12-18** (when the legacy entry's 7-day TTL runs out) | 🟡 |
+| 6a | `@flightcheck/core`: XDR + authorization-tree decoder, risk engine, `flightcheck decode` (9 tests; tried only with synthetic sample transactions) | ✅ |
+| 6b | Verified with real testnet simulation + Attack Lab contracts (`contracts/attack-lab`, `docs/examples/lab`, 12 core tests) | ✅ |
+| 6c | Web UI (`apps/web`: build with `node build.mjs`, serve with `node serve.mjs`; tried in a real browser, network blocked by CSP, device-hash comparison field, TR/EN language switch) | ✅ |
+| 6d | Ledger signing flow: the device-less (simulated device) mode is verified in the browser and by tests; the real Ledger (WebHID) code is written and the bundle loads in the browser, but it was **not tried with a physical device** | 🟡 |
+| 5d | Generic scenario mode (measure any WASM from a JSON file) + the Action builds its measuring tool from its own folder | ✅ tried locally and on GitHub |
+| 8 | Real-project report: the official `stellar/soroban-examples` token was measured, deployed to testnet and compared via RPC (`docs/examples/real-project-report.md`) | ✅ one contract; inferences are marked in the report |
 
-## Yapı
+## Layout
 
 ```text
-LICENSE  README.md  Cargo.toml  package.json  flightcheck.toml
+LICENSE  README.md  README.tr.md  Cargo.toml  package.json  flightcheck.toml  render.yaml  vercel.json
 crates/      Rust: flightcheck-bench
-contracts/   Soroban: demo-lab
+contracts/   Soroban: demo-lab, attack-lab
+labs/        Soroban: pq (post-quantum contract accounts)
 packages/    TypeScript: core, cli
-apps/        web (Next.js)
-docs/examples/   gerçek PR diff çıktıları
+apps/        web (static page, no framework)
+docs/examples/   real PR diff outputs and measurements
 .github/workflows/
 ```
 
-## Lisans
+## Deploying the web page
 
-MIT, bkz. [LICENSE](LICENSE).
+The page is plain static files (`node apps/web/build.mjs` → `apps/web/dist`), so any static host works:
 
-## Ledger notları (6d)
+- **GitHub Pages:** already set up (`.github/workflows/pages.yml`); every push to `main` redeploys.
+- **Render:** `render.yaml` is a Blueprint. In Render choose **New → Blueprint**, pick this repository, and apply. Static sites are free on Render, and after that every push to `main` redeploys automatically.
+- **Vercel:** `vercel.json` holds the settings (Application Preset: **Other**).
 
-- Soroban işlemlerini Ledger'ın Stellar uygulaması ekranda ayrıştıramaz; resmi Stellar CLI de bu işlemlerde **işlem karmasını imzalar**. FlightCheck de aynısını yapar (`signHash`), bu yüzden cihazda **"hash signing" ayarı açık** olmalıdır. Kapalıysa imza istenmeden anlaşılır bir hata verilir.
-- Cihaz yalnızca karmayı gösterir: kullanıcı karmayı FlightCheck'in gösterdiğiyle karşılaştırır. Bu yüzden analiz ve cihaz ekranı birbirine bağlıdır.
-- İmza çevrimdışı üretilir, hiçbir ağa gönderilmez. İşlemin kaynak hesabı imzalayan anahtar değilse ya da yetki girdileri başka adrese aitse arayüz uyarı gösterir (ağda geçersiz olur).
-- Gerçek cihazla denenmedi (geliştiricide fiziksel Ledger yok); cihaz davranışı sahte `Str` nesnesiyle test edildi.
+## License
 
-## Post-quantum hazırlık (7)
+MIT, see [LICENSE](LICENSE).
 
-Araştırma notu: [`docs/research/post-quantum.md`](docs/research/post-quantum.md). Kapsam: **kontrat hesabının yetkilendirmesi** (CAP-0087, ML-DSA). İşlem zarfı Ed25519 kalır; "post-quantum Stellar işlemi" iddiası yoktur.
+## Ledger notes (6d)
 
-| Adım | Durum |
+- Ledger's Stellar app cannot parse Soroban transactions on screen; the official Stellar CLI also **signs the transaction hash** for these. FlightCheck does the same (`signHash`), so **"hash signing" must be enabled** on the device. If it is off, a clear error is shown before any signature is requested.
+- The device only shows the hash: the user compares it with the one FlightCheck shows. That is why the analysis and the device screen are tied together.
+- The signature is produced offline and never sent to any network. If the transaction's source account is not the signing key, or the authorization entries belong to another address, the UI shows a warning (the signature would be invalid on the network).
+- Not tried with a real device (the developer has no physical Ledger); device behavior was tested with a fake `Str` object.
+
+## Post-quantum readiness (7)
+
+Research note: [`docs/research/post-quantum.md`](docs/research/post-quantum.md). Scope: **authorization of a contract account** (CAP-0087, ML-DSA). The transaction envelope stays Ed25519; there is no claim of a "post-quantum Stellar transaction".
+
+| Step | Status |
 |---|---|
-| 7a `labs/pq`: ML-DSA-65 ve Ed25519 kontrat hesabı (soroban-sdk 30), testler | ✅ ana ağ host fonksiyonuyla yerelde doğrulandı |
-| 7b Gerçek WASM maliyet ölçümü (`docs/examples/pq-account-cost.json`) | ✅ yerel: ML-DSA-65 ≈ 2,84M talimat, Ed25519 ≈ 1,04M (×2,7), işlem sınırının %0,71'i |
-| 7c Analizci: `--pq true` / arayüz kutusu, yalnızca bilgi notları | ✅ 4 yeni test |
-| 7d Testnet: iki kontrat hesabı dağıtıldı; `verify` simülasyonu (`pq-testnet-fee.json`) ve **gerçek `__check_auth` ile imzalı native transfer, zincirde SUCCESS** (`pq-testnet-auth.json`, ham işlemler `pq-signed-*.xdr`) | ✅ bozuk imza `Auth, InvalidAction` ile reddedildi |
+| 7a `labs/pq`: ML-DSA-65 and Ed25519 contract accounts (soroban-sdk 30), tests | ✅ verified locally with the mainnet host function |
+| 7b Real WASM cost measurement (`docs/examples/pq-account-cost.json`) | ✅ local: ML-DSA-65 ≈ 2.84M instructions, Ed25519 ≈ 1.04M (×2.7), 0.71% of the transaction limit |
+| 7c Analyzer: `--pq true` / UI checkbox, informational notes only | ✅ 4 new tests |
+| 7d Testnet: two contract accounts deployed; `verify` simulation (`pq-testnet-fee.json`) and **a native transfer signed through the real `__check_auth`, SUCCESS on-chain** (`pq-testnet-auth.json`, raw transactions `pq-signed-*.xdr`) | ✅ a corrupted signature was rejected with `Auth, InvalidAction` |
 
-**Gerçek gönderilen işlemler (testnet, 1 XLM transfer; ücretler gerçekte tahsil edilen `fee_charged`):**
+**Transactions actually submitted (testnet, 1 XLM transfer; fees are the `fee_charged` actually billed):**
 
-| Hesap | İşlem boyutu | Ücret (stroop) | Hash |
+| Account | Transaction size | Fee (stroops) | Hash |
 |---|---|---|---|
-| Ed25519 kontrat hesabı | 976 bayt | 9.792 | `7af6cc67…ff90` |
-| ML-DSA-65 kontrat hesabı | 4.224 bayt (×4,3) | 17.486 (**×1,79**) | `08c3f226…3c39` |
+| Ed25519 contract account | 976 bytes | 9,792 | `7af6cc67…ff90` |
+| ML-DSA-65 contract account | 4,224 bytes (×4.3) | 17,486 (**×1.79**) | `08c3f226…3c39` |
 
-Ücret artışının nedeni CPU'dan çok imzanın işlemi şişirmesidir (`verify` simülasyonunda CPU ×2,8, işlem boyutu ×13,9, `minResourceFee` ×2,15). Maliyet ağın güncel parametrelerine bağlıdır; mainnet'te farklı olabilir. FlightCheck analizcisi (`--pq true`) gerçek PQ işlemini `ML-DSA-65 imzası (uzunluğa göre)` olarak, Ed25519 hesabı ise `kuantuma dayanıklı değil` olarak bildirir; karar iki işlemde de OK.
+The fee increase comes less from CPU than from the signature inflating the transaction (in the `verify` simulation CPU ×2.8, transaction size ×13.9, `minResourceFee` ×2.15). Cost depends on the network's current parameters and may differ on mainnet. With `--pq true`, the FlightCheck analyzer reports the real PQ transaction as `ML-DSA-65 signature (by length)` and the Ed25519 account as `not quantum-resistant`; the verdict is OK for both.
 
-Notlar: host fonksiyon maliyet kalibrasyonu henüz kesin değil (CAP-0087), RPC değeri yerelden yaklaşık 130–150 bin talimat yüksek çıkar. Rust `ml-dsa` kütüphanesi bağımsız denetlenmemiştir; yalnızca testnet/demo. Ücret (imza boyutundan gelen) yalnızca RPC simülasyonundan raporlanır, yerel tahmin gösterilmez.
+Notes: host-function cost calibration is not final yet (CAP-0087), and the RPC value comes out roughly 130–150 thousand instructions above the local one. The Rust `ml-dsa` library has not been independently audited; testnet/demo only. The fee (which comes from the signature size) is reported from the RPC simulation only; no local estimate is shown.
 
-### PQ iddialarının güvenilirliği (7e)
+### How trustworthy are the PQ claims? (7e)
 
-| Zayıf nokta | Ne yaptık | Kanıt |
+| Weak point | What we did | Evidence |
 |---|---|---|
-| `ml-dsa` kütüphanesi denetlenmemiş | **Bağımsız uygulamayla çapraz doğrulama:** RustCrypto imzası OpenSSL 3.5 ile doğrulandı; OpenSSL imzası Soroban host fonksiyonu tarafından kabul edildi; her iki yönde bozuk imza ve yanlış bağlam reddedildi | `labs/pq/scripts/crosscheck-openssl.mjs`, `docs/examples/pq-openssl-crosscheck.json` (6/6) |
-| Ücret rakamı ağa bağlı | **Ücret modeli:** ağın parametreleriyle (talimat başına 3, KB başına 203 bant, KB başına 2029 tarihçe stroop) iki işlem arasındaki ücret farkı hesaplandı: tahmin 7.694, gerçek 7.694 stroop (**hata 0**). Farkın %92'si boyuttan geliyor. Parametreler değişirse model yeniden çalıştırılır | `labs/pq/scripts/explain-fee.mjs`, `docs/examples/pq-fee-model.json` |
-| Sabit tohumlu test anahtarları | Depoda gizli anahtar kalmadığını denetleyen tarayıcı (Stellar `S…`, PEM, seed cümlesi): 120 dosyada 0 bulgu. Testnet'e dağıtılan hesaplar yalnızca testnet XLM tutar | `npm run check:secrets` |
-| Dar iddia | Analizci notu ve belge, zarfın Ed25519 kaldığını açıkça söyler (testle korunur) | `packages/core/test/core.test.ts` |
+| The `ml-dsa` library is unaudited | **Cross-verification with an independent implementation:** a RustCrypto signature was verified with OpenSSL 3.5; an OpenSSL signature was accepted by the Soroban host function; corrupted signatures and wrong contexts were rejected in both directions | `labs/pq/scripts/crosscheck-openssl.mjs`, `docs/examples/pq-openssl-crosscheck.json` (6/6) |
+| The fee figure depends on the network | **Fee model:** using the network's parameters (3 per instruction, 203 per KB bandwidth tier, 2029 per KB history, in stroops), the fee difference between the two transactions was computed: predicted 7,694, actual 7,694 stroops (**error 0**). 92% of the difference comes from size. If the parameters change, the model is re-run | `labs/pq/scripts/explain-fee.mjs`, `docs/examples/pq-fee-model.json` |
+| Fixed-seed test keys | A scanner checks that no secret key remains in the repo (Stellar `S…`, PEM, seed phrases): 0 findings across 120 files. The accounts deployed to testnet only hold testnet XLM | `npm run check:secrets` |
+| Narrow claim | The analyzer note and the docs state plainly that the envelope stays Ed25519 (protected by a test) | `packages/core/test/core.test.ts` |
 
-Sınırlar: OpenSSL çapraz kontrolü bir **denetim yerine geçmez**; yalnızca RustCrypto'nun standarda uygun çıktı verdiğini ve OpenSSL ile birlikte çalıştığını gösterir. Soroban host'u da aynı RustCrypto kütüphanesini kullandığı için host doğrulaması tek başına bağımsız kanıt sayılmaz; bağımsızlık OpenSSL tarafından gelir.
+Limits: the OpenSSL cross-check **does not replace an audit**; it only shows that RustCrypto produces standard-conformant output and interoperates with OpenSSL. Because the Soroban host uses the same RustCrypto library, host verification alone is not independent evidence; the independence comes from OpenSSL.
 
-### GitHub Action: ilk gerçek çalıştırmadan çıkan dersler (5b)
+### GitHub Action: lessons from the first real run (5b)
 
-- **Gerçek hata bulundu ve düzeltildi:** CLI `@flightcheck/core`'a bağlı; CI'da bağımlılıklar kurulmadığı için ilk çalıştırma düştü. Yerelde `node_modules` hazır olduğu için fark edilmemişti. Artık Action `npm ci --ignore-scripts` ile yalnızca gereken iki paketi kurar. Rapor dosyası üretilemezse de iş, gerçek durumla (`status=error`) başarısız olur.
-- **Taban dal aynı ortamda ölçülür (`baseline: build`, varsayılan):** İlk denemede baseline'ı Windows'ta, PR'ı Linux'ta derlemiştik; WASM boyutları farklı çıktı (2.963 ve 2.920 bayt) ve dokunulmayan fonksiyonlar bile +%2,4–2,7 pahalı göründü. Action artık taban dalı da aynı CI makinesinde derleyip ölçer; commit'li snapshot yalnızca taban ölçülemezse yedek olarak kullanılır. Yorumda bu belirtilir.
-- **Dokunulmayan fonksiyonlar neden hâlâ pahalanıyor (gürültü değil):** Aynı ortamda bile dokunulmayan 5 fonksiyonun hepsi **tam olarak +13.153 komut** arttı. WASM modülü 67 bayt büyüyünce modül yükleme maliyeti her çağrıya binmektedir. Rapor artık bu ortak payı (`en az +N komut`) fonksiyona özgü artıştan ayırır: örnekte `deposit` için özgün artış +191.566 komut. Eşik kararı toplam yüzdeye göre kalır, ayrım yalnızca bilgidir.
-- **Yorum güncelleme:** Aynı PR'da yeniden çalışınca yorum çoğalmadı (1 yorum).
-- Kapsam: Action şu an `demo-lab` kontratına özeldir (bench senaryoları sabit); genel kontratlar için bench senaryolarının genelleştirilmesi gerekir.
+- **A real bug was found and fixed:** the CLI depends on `@flightcheck/core`; dependencies were not installed in CI, so the first run failed. It went unnoticed locally because `node_modules` was already there. The Action now installs only the two packages it needs with `npm ci --ignore-scripts`. If the report file cannot be produced, the job fails with the real status (`status=error`).
+- **The base branch is measured in the same environment (`baseline: build`, the default):** in the first attempt the baseline was built on Windows and the PR on Linux; the WASM sizes differed (2,963 vs 2,920 bytes) and even untouched functions looked +2.4–2.7% more expensive. The Action now builds and measures the base branch on the same CI machine; the committed snapshot is only a fallback when the base cannot be measured. The comment says which was used.
+- **Why untouched functions still get more expensive (it is not noise):** even in the same environment, all 5 untouched functions rose by **exactly +13,153 instructions**. When the WASM module grows by 67 bytes, the module-load cost is added to every call. The report now separates this shared part (`at least +N instructions`) from the function-specific increase: in the example, `deposit` has a genuine increase of +191,566 instructions. The threshold decision still uses the total percentage; the split is informational.
+- **Comment updating:** re-running on the same PR did not duplicate the comment (1 comment).
+- Scope: at that point the Action was specific to the `demo-lab` contract (fixed bench scenarios); generic contracts needed generalized scenarios, which is what the next section covers.
 
-## Kendi kontratınızda kullanım (genel senaryo modu)
+## Using it on your own contract (generic scenario mode)
 
-Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-bench` crate'i gerekmez. Neyin ölçüleceğini bir JSON dosyası söyler:
+The Action builds its measuring tool from its own folder; your repository does not need the `flightcheck-bench` crate. A JSON file says what to measure:
 
 ```json
 {
@@ -120,16 +132,16 @@ Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-be
 }
 ```
 
-- `setup` çağrıları ölçülmez; **`call` (son çağrı) ölçülür**. Çağrı başarısız olursa araç nedenini yazıp durur.
-- Argümanlar tek anahtarlı nesnedir: `address` (aynı ad = aynı adres), `self` (kontratın kendi adresi), `i128 u128 i64 u64 i32 u32` (sayı ya da metin), `bool`, `symbol`, `string`, `bytes` (hex), `vec` (iç içe), `void`. Başka tür gerekirse araç "bilinmeyen argüman türü" der.
-- İsteğe bağlı `"constructor": [ ... ]` kontratın `__constructor` argümanlarını verir.
-- Doğrulama: `scenarios/demo-lab.json` ile ölçülen 6 senaryonun sonuçları, aracın yerleşik senaryolarıyla **birebir aynıdır** (talimat, bellek, yazma).
+- `setup` calls are not measured; **the `call` (the last call) is measured**. If a call fails, the tool prints the reason and stops.
+- Arguments are single-key objects: `address` (same name = same address), `self` (the contract's own address), `i128 u128 i64 u64 i32 u32` (number or string), `bool`, `symbol`, `string`, `bytes` (hex), `vec` (nestable), `void`. For any other type the tool says "unknown argument type".
+- An optional `"constructor": [ ... ]` supplies the `__constructor` arguments.
+- Validation: the results of the 6 scenarios measured with `scenarios/demo-lab.json` are **identical** to the tool's built-in scenarios (instructions, memory, writes).
 
 ```yaml
-- uses: mehmetusa1/soroban-flightcheck@main   # yayınlanınca sabit bir SHA ile
+- uses: mehmetusa1/soroban-flightcheck@main   # pin to a commit SHA once released
   with:
     wasm: target/wasm32v1-none/release/my_contract.wasm
     scenarios: scenarios/my-contract.json
 ```
 
-Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 30) yapılır; bu sürümün host'u daha yeni bir protokol gerektiren kontratları reddeder (SDK 29 host'u SDK 30 ile derlenmiş kontratı bu yüzden reddetti). Yan kontrat (başka bir kontratı çağıran) senaryoları henüz desteklenmiyor. Karmaşık yapı (struct/map) argümanları şimdilik desteklenmez. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.
+Limits: measurements run on the local Soroban host (soroban-sdk 30); that host rejects contracts that need a newer protocol (the SDK 29 host rejected a contract built with SDK 30 for exactly this reason). Scenarios where the contract calls another contract are not supported yet. Complex-type (struct/map) arguments are not supported yet. The native comparison exists only in the built-in demo-lab mode.

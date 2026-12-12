@@ -1,8 +1,9 @@
-// FlightCheck web arayüzü. Güvenlik: işlem içeriği (semboller, argümanlar) güvenilmezdir;
-// yalnızca textContent ile DOM'a yazılır, asla innerHTML kullanılmaz.
+// FlightCheck web arayüzü (TR/EN). Güvenlik: işlem içeriği (semboller, argümanlar) güvenilmezdir;
+// yalnızca textContent ile DOM'a yazılır, asla innerHTML kullanılmaz. Dil metinleri i18n.js'tedir.
 import { analyzeWithSimulation, decodeTransaction } from "./core.js";
 import { EXAMPLES } from "./examples.js";
 import { createLedgerSigner, createSimulatedSigner, signIfSafe } from "./signer.js";
+import { LANGS, STRINGS, pickInitialLang, translateMessage } from "./i18n.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -14,16 +15,37 @@ const el = (tag, cls, text) => {
 const short = (a) => (typeof a === "string" && a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : String(a));
 const isAddr = (x) => typeof x === "string" && /^[GC][A-Z2-7]{55}$/.test(x);
 
-const VERDICT = {
-  block: { cls: "block", icon: "🛑", title: "İMZALAMA", sub: "Gizli/tehlikeli bir yetki ya da etki bulundu." },
-  review: { cls: "review", icon: "⚠️", title: "İNCELE", sub: "Doğrulamadan imzalamayın." },
-  ok: { cls: "ok", icon: "✅", title: "Gizli risk bulunmadı", sub: "Bilinen kurallara göre temiz. Yine de çağrıyı kendiniz okuyun." },
+// ---------- dil ----------
+let lang = "en";
+const t = (key, ...args) => {
+  const v = STRINGS[lang][key];
+  return typeof v === "function" ? v(...args) : v;
 };
-const SEV = { critical: "KRİTİK", high: "YÜKSEK", medium: "ORTA", info: "BİLGİ" };
+const msgOf = (e) => translateMessage(e instanceof Error ? e.message : String(e), lang);
+
+// Dile bağlı dinamik durum satırları: dil değişince aynı işlev yeniden çağrılır.
+const statuses = new Map();
+function setStatus(id, cls, fn) {
+  statuses.set(id, { cls, fn });
+  const n = $(id);
+  n.className = cls;
+  n.textContent = fn();
+}
+function refreshStatuses() {
+  for (const [id, s] of statuses) $(id).textContent = s.fn();
+}
+
+const VERDICT = {
+  block: { cls: "block", icon: "🛑", title: "verdictBlock", sub: "verdictBlockSub" },
+  review: { cls: "review", icon: "⚠️", title: "verdictReview", sub: "verdictReviewSub" },
+  ok: { cls: "ok", icon: "✅", title: "verdictOk", sub: "verdictOkSub" },
+};
+const SEV = { critical: "sevCritical", high: "sevHigh", medium: "sevMedium", info: "sevInfo" };
 
 let currentHash = "";
-let current = null; // { xdr, result }
+let current = null; // { xdr, tx, sim, opts, result }
 let signer = null;
+let screenState = null; // { kind } cihaz ekranı görünür mü
 
 function renderInvocation(inv) {
   const li = el("li");
@@ -50,11 +72,11 @@ function renderTree(tx) {
     ul.append(renderInvocation(inv));
     box.append(ul);
   };
-  if (tx.hostFunction.type === "invoke_contract") addTree("Üst düzey çağrı", tx.hostFunction.invocation);
-  else box.append(el("p", null, `İşlem tipi: ${tx.hostFunction.type}`));
+  if (tx.hostFunction.type === "invoke_contract") addTree(t("topCall"), tx.hostFunction.invocation);
+  else box.append(el("p", null, t("txType", tx.hostFunction.type)));
   tx.auth.forEach((a, i) => {
-    const who = a.credential === "address" ? short(a.address) : "kaynak hesap";
-    addTree(`İmza yetkisi #${i + 1} · ${who}${a.expirationLedger ? ` · ledger ${a.expirationLedger}'e kadar` : ""}`, a.root);
+    const who = a.credential === "address" ? short(a.address) : t("sourceAccount");
+    addTree(t("authN", i + 1, who, a.expirationLedger), a.root);
   });
 }
 
@@ -62,67 +84,82 @@ function renderFindings(findings) {
   const ul = $("findings");
   ul.replaceChildren();
   if (!findings.length) {
-    ul.append(el("li", "muted", "Bulgu yok."));
+    ul.append(el("li", "muted", t("noFindings")));
     return;
   }
   for (const f of findings) {
     const li = el("li", `finding ${f.severity}`);
-    li.append(el("span", "sev", SEV[f.severity]), el("strong", null, ` ${f.title}`), el("p", null, f.detail), el("code", "path", f.path));
+    li.append(el("span", "sev", t(SEV[f.severity])), el("strong", null, ` ${f.title}`), el("p", null, f.detail), el("code", "path", f.path));
     ul.append(li);
   }
 }
 
+function renderResult() {
+  const v = VERDICT[current.result.verdict];
+  const box = $("verdict");
+  box.className = `verdict ${v.cls}`;
+  const text = el("div");
+  text.append(el("strong", null, t(v.title)), el("span", null, t(v.sub)));
+  box.replaceChildren(el("span", "icon", v.icon), text);
+  renderTree(current.tx);
+  renderFindings(current.result.findings);
+}
+
 function checkDeviceHash() {
-  const out = $("hash-check");
   const v = $("device-hash").value.trim().toLowerCase().replace(/^0x/, "").replace(/\s+/g, "");
-  out.className = "muted";
-  if (!currentHash || !v) { out.textContent = "Cihazdaki karmayı yazarsanız burada karşılaştırılır."; return; }
-  if (v.length < 8) { out.textContent = "En az 8 karakter girin."; return; }
-  const full = currentHash;
-  const match = v.length === 64 ? v === full : full.startsWith(v) || full.endsWith(v);
-  out.className = match ? "ok-text" : "error-text";
-  out.textContent = match ? "✅ Cihazdaki karma bu analizle eşleşiyor." : "❌ EŞLEŞMİYOR: cihazın imzalayacağı işlem burada analiz edilenden farklı. İMZALAMAYIN.";
+  let cls = "muted";
+  let key = "hashHint";
+  if (currentHash && v) {
+    if (v.length < 8) key = "hashShort";
+    else {
+      const match = v.length === 64 ? v === currentHash : currentHash.startsWith(v) || currentHash.endsWith(v);
+      cls = match ? "ok-text" : "error-text";
+      key = match ? "hashMatch" : "hashMismatch";
+    }
+  }
+  setStatus("hash-check", cls, () => t(key));
+}
+
+function showError(fn) {
+  setStatus("error", "error", fn);
+  $("error").hidden = false;
 }
 
 function analyze() {
-  const err = $("error");
-  err.hidden = true;
+  $("error").hidden = true;
+  statuses.delete("error");
   try {
     const xdr = $("xdr").value.trim();
-    if (!xdr) throw new Error("XDR boş.");
+    if (!xdr) throw new Error("__xdr_empty__");
     const simText = $("sim").value.trim();
     const sim = simText ? JSON.parse(simText) : {};
     const rec = $("recipients").value.split(",").map((s) => s.trim()).filter(Boolean);
     const tx = decodeTransaction(xdr, "testnet");
-    const result = analyzeWithSimulation(tx, sim, { expectedRecipients: rec.length ? rec : undefined, pqReadiness: $("pq").checked });
+    const opts = { expectedRecipients: rec.length ? rec : undefined, pqReadiness: $("pq").checked };
+    const result = analyzeWithSimulation(tx, sim, { ...opts, lang });
 
-    const v = VERDICT[result.verdict];
-    const box = $("verdict");
-    box.className = `verdict ${v.cls}`;
-    const text = el("div");
-    text.append(el("strong", null, v.title), el("span", null, v.sub));
-    box.replaceChildren(el("span", "icon", v.icon), text);
     currentHash = tx.txHash;
-    current = { xdr, result };
+    current = { xdr, tx, sim, opts, result };
+    screenState = null;
     $("device-screen").hidden = true;
     $("signed").hidden = true;
     $("signed-label").hidden = true;
     $("hash").textContent = tx.txHash;
-    renderTree(tx);
-    renderFindings(result.findings);
+    renderResult();
     $("empty").hidden = true;
     $("result").hidden = false;
     checkDeviceHash();
     updateSignState();
   } catch (e) {
-    err.textContent = `Hata: ${e instanceof Error ? e.message : String(e)}`;
-    err.hidden = false;
+    const raw = e instanceof Error ? e.message : String(e);
+    showError(() => `${t("errorPrefix")}: ${raw === "__xdr_empty__" ? t("xdrEmpty") : translateMessage(raw, lang)}`);
   }
 }
 
+// ---------- örnekler ----------
 const ex = document.querySelector(".examples");
-for (const e of EXAMPLES) {
-  const b = el("button", "ghost", e.title);
+const exButtons = EXAMPLES.map((e, i) => {
+  const b = el("button", "ghost");
   b.type = "button";
   b.addEventListener("click", () => {
     $("xdr").value = e.xdr;
@@ -131,79 +168,127 @@ for (const e of EXAMPLES) {
     analyze();
   });
   ex.append(b);
-}
+  return [b, `ex${i + 1}`];
+});
 $("analyze").addEventListener("click", analyze);
 $("device-hash").addEventListener("input", checkDeviceHash);
 
 // ---------- Ledger / simüle cihaz ----------
 const mode = () => document.querySelector('input[name="mode"]:checked').value;
+const deviceLabel = (s) => (s.kind === "simulated" ? t("simLabelDevice") : s.label);
 
 function updateSignState() {
   const btn = $("sign");
-  const note = $("sign-note");
   const v = current?.result.verdict;
   const ready = Boolean(signer && current);
   btn.disabled = !ready || v === "block" || (v === "review" && !$("accept-risk").checked);
-  if (!current) note.textContent = "Önce bir işlemi analiz edin.";
-  else if (v === "block") note.textContent = "BLOCK kararı: imza engellendi.";
-  else if (!signer) note.textContent = "Önce cihaza bağlanın.";
-  else if (v === "review" && !$("accept-risk").checked) note.textContent = "İNCELE kararı: imzalamak için riski anladığınızı işaretleyin.";
-  else note.textContent = "İmza çevrimdışı üretilir, ağa gönderilmez.";
+  let key = "offlineNote";
+  if (!current) key = "needAnalyze";
+  else if (v === "block") key = "blockedNote";
+  else if (!signer) key = "needConnect";
+  else if (v === "review" && !$("accept-risk").checked) key = "needAccept";
+  setStatus("sign-note", "muted", () => t(key));
+}
+
+function renderScreen() {
+  const screen = $("device-screen");
+  if (!screenState || !signer) { screen.hidden = true; return; }
+  screen.hidden = false;
+  screen.textContent = "";
+  screen.append(el("strong", null, signer.kind === "simulated" ? t("simScreen") : t("ledgerScreen")), el("p", null, t("toSign")), el("code", null, currentHash));
+  if (signer.kind === "ledger") screen.append(el("p", "muted", t("compareHint")));
 }
 
 async function connect() {
-  const info = $("device-info");
-  info.className = "muted";
   try {
     if (mode() === "simulated") {
       signer = createSimulatedSigner();
-      info.textContent = `${signer.label} · adres: ${short(await signer.getAddress())}`;
+      const addr = short(await signer.getAddress());
+      const s = signer;
+      setStatus("device-info", "muted", () => `${deviceLabel(s)} · ${t("addr")}: ${addr}`);
     } else {
-      if (!("hid" in navigator)) throw new Error("Bu tarayıcı WebHID desteklemiyor (Chrome/Edge kullanın) ya da sayfa güvenli bağlamda değil.");
+      if (!("hid" in navigator)) throw new Error("__no_webhid__");
       const { connectLedgerStr } = await import("./ledger.js");
       const { str } = await connectLedgerStr();
       signer = createLedgerSigner(str);
-      const addr = await signer.getAddress();
-      let cfg = "";
+      const s = signer;
+      const addr = short(await signer.getAddress());
+      let cfg = null;
       try {
         const c = await str.getAppConfiguration();
-        cfg = ` · Stellar uygulaması v${c.version}${c.hashSigningEnabled === undefined ? "" : c.hashSigningEnabled ? " · hash imzalama AÇIK" : " · hash imzalama KAPALI"}`;
+        cfg = { version: c.version, hash: c.hashSigningEnabled };
       } catch { /* yapılandırma okunamadı: kritik değil */ }
-      info.textContent = `${signer.label} · adres: ${short(addr)}${cfg}`;
+      setStatus("device-info", "muted", () => `${deviceLabel(s)} · ${t("addr")}: ${addr}${cfg ? t("appVersion", cfg.version, cfg.hash) : ""}`);
     }
   } catch (e) {
     signer = null;
-    info.className = "error";
-    info.textContent = `Bağlanılamadı: ${e instanceof Error ? e.message : String(e)}`;
+    const raw = e instanceof Error ? e.message : String(e);
+    setStatus("device-info", "error", () => `${t("connectFail")}: ${raw === "__no_webhid__" ? t("noWebHid") : translateMessage(raw, lang)}`);
   }
   updateSignState();
 }
 
 async function sign() {
   if (!signer || !current) return;
-  const screen = $("device-screen");
-  const note = $("sign-note");
   try {
-    screen.hidden = false;
-    screen.textContent = "";
-    screen.append(el("strong", null, signer.kind === "simulated" ? "Simüle cihaz ekranı" : "Cihazınızın ekranını kontrol edin"), el("p", null, "İmzalanacak işlem karması:"), el("code", null, currentHash));
-    if (signer.kind === "ledger") screen.append(el("p", "muted", "Cihaz bir karma gösteriyorsa yukarıdaki kutuyla karşılaştırın ve yalnızca eşleşirse cihazda onaylayın."));
-    note.textContent = signer.kind === "ledger" ? "Cihazda onay bekleniyor…" : "İmzalanıyor…";
+    screenState = { kind: signer.kind };
+    renderScreen();
+    setStatus("sign-note", "muted", () => (signer.kind === "ledger" ? t("waitingDevice") : t("signing")));
     const r = await signIfSafe(signer, current.xdr, current.result, { acceptRisk: $("accept-risk").checked });
-    if (r.txHash !== currentHash) throw new Error("İmzalanan işlemin karması analiz edilenden farklı: işlem reddedildi.");
+    if (r.txHash !== currentHash) throw new Error("__hash_differs__");
     $("signed").value = r.signedXdr;
     $("signed").hidden = false;
     $("signed-label").hidden = false;
-    note.className = "ok-text";
-    note.textContent = `✅ İmzalandı (${short(r.address)}). İmza çevrimdışı üretildi, gönderilmedi. `;
-    if (r.warnings.length) { note.className = "error-text"; note.textContent += " ⚠️ " + r.warnings.join(" ⚠️ "); }
+    const addr = short(r.address);
+    const warnings = r.warnings;
+    setStatus("sign-note", warnings.length ? "error-text" : "ok-text", () =>
+      t("signedOk", addr) + (warnings.length ? " ⚠️ " + warnings.map((w) => translateMessage(w, lang)).join(" ⚠️ ") : ""));
   } catch (e) {
-    note.className = "error-text";
-    note.textContent = `İmza başarısız: ${e instanceof Error ? e.message : String(e)}`;
+    const raw = e instanceof Error ? e.message : String(e);
+    setStatus("sign-note", "error-text", () => `${t("signFail")}: ${raw === "__hash_differs__" ? t("hashDiffers") : translateMessage(raw, lang)}`);
   }
 }
 
 $("connect").addEventListener("click", connect);
 $("sign").addEventListener("click", sign);
 $("accept-risk").addEventListener("change", updateSignState);
-document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", () => { signer = null; $("device-info").className = "muted"; $("device-info").textContent = "Henüz bağlı değil."; updateSignState(); }));
+document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", () => {
+  signer = null;
+  screenState = null;
+  renderScreen();
+  setStatus("device-info", "muted", () => t("notConnected"));
+  updateSignState();
+}));
+
+// ---------- dil değiştirme ----------
+function applyLang(next) {
+  lang = LANGS.includes(next) ? next : "en";
+  document.documentElement.lang = lang;
+  document.title = t("docTitle");
+  document.querySelectorAll("[data-i18n]").forEach((n) => { n.textContent = t(n.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-ph]").forEach((n) => { n.placeholder = t(n.dataset.i18nPh); });
+  document.querySelectorAll("[data-i18n-aria]").forEach((n) => n.setAttribute("aria-label", t(n.dataset.i18nAria)));
+  document.querySelector(".brand-mark").setAttribute("aria-label", t("logoLabel"));
+  exButtons.forEach(([b, key]) => { b.textContent = t(key); });
+  document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  if (current) {
+    // Bulgu metinleri dile bağlıdır: aynı işlemi yeni dilde yeniden çözümle (imza durumuna dokunma).
+    current.result = analyzeWithSimulation(current.tx, current.sim, { ...current.opts, lang });
+    renderResult(); // imza notu ve düğme durumu dilden bağımsızdır; notlar refreshStatuses ile yenilenir
+  }
+  renderScreen();
+  refreshStatuses();
+}
+
+function chooseLang(next) {
+  applyLang(next);
+  try { localStorage.setItem("flightcheck-lang", lang); } catch { /* depolama kapalı: sorun değil */ }
+}
+document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => chooseLang(b.dataset.lang)));
+
+let stored = null;
+try { stored = localStorage.getItem("flightcheck-lang"); } catch { /* yoksay */ }
+setStatus("device-info", "muted", () => t("notConnected"));
+checkDeviceHash();
+updateSignState();
+applyLang(pickInitialLang(location.search, stored, navigator.languages ?? [navigator.language]));

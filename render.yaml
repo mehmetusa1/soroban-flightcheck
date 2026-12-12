@@ -1,0 +1,23 @@
+# Render Blueprint: statik site. Render'da "New > Blueprint" ile bu depoyu seçin; bundan sonra
+# `main` dalına her gönderimde site otomatik yeniden derlenir ve yayınlanır.
+# Statik siteler Render'da ücretsizdir; bu dosya ücretli bir plan seçmez.
+services:
+  - type: web
+    name: soroban-flightcheck
+    runtime: static
+    buildCommand: npm ci --ignore-scripts --no-audit --no-fund -w packages/core -w apps/web && node apps/web/build.mjs
+    staticPublishPath: ./apps/web/dist
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 22.21.0
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: no-referrer
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
