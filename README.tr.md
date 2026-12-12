@@ -23,6 +23,7 @@ Soroban için iki parçalı güvenlik aracı:
 - **Ölçümler yerel Soroban host'u ve testnet RPC'dir;** ana ağ ücretleri ölçülmedi. Ücret rakamı yalnızca RPC'den okunmalıdır.
 - **`restorePreamble` (arşivlenmiş kaydın geri yüklenmesi) henüz doğrulanmadı;** legacy kaydın TTL'i 2026-12-18'de dolunca denenecek.
 - npm paketi hazırlandı ama **yayınlanmadı**.
+- **Dil:** web sayfası, CLI çıktısı ve GitHub Action PR yorumu iki dillidir (varsayılan İngilizce; Türkçe için `--lang tr` / Action girdisi `lang: tr`). `docs/` altındaki uzun belgeler yalnızca Türkçedir.
 
 Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur).
 
@@ -140,6 +141,7 @@ Action, ölçüm aracını kendi klasöründen derler; deponuzda `flightcheck-be
   with:
     wasm: target/wasm32v1-none/release/my_contract.wasm
     scenarios: scenarios/my-contract.json
+    lang: tr   # PR yorumunun dili: en (varsayılan) ya da tr
 ```
 
 Sınırlar: ölçüm yerel Soroban host'unda (soroban-sdk 30) yapılır; bu sürümün host'u daha yeni bir protokol gerektiren kontratları reddeder (SDK 29 host'u SDK 30 ile derlenmiş kontratı bu yüzden reddetti). Yan kontrat (başka bir kontratı çağıran) senaryoları henüz desteklenmiyor. Karmaşık yapı (struct/map) argümanları şimdilik desteklenmez. Native karşılaştırma yalnızca yerleşik demo-lab modunda vardır.

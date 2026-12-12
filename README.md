@@ -23,7 +23,7 @@ A two-part security tool for Soroban:
 - **Measurements come from the local Soroban host and the testnet RPC;** mainnet fees were not measured. Read fee figures from the RPC only.
 - **`restorePreamble` (restoring an archived entry) is not verified yet;** it will be tried once the legacy entry's TTL expires on 2026-12-18.
 - The npm package is prepared but **not published**.
-- **Language:** the web page is bilingual (TR/EN). The CLI output, the PR comment from the GitHub Action, and most longer documents under `docs/` (reports, research notes, the demo script) are still in Turkish.
+- **Language:** the web page, the CLI output and the PR comment from the GitHub Action are bilingual (English by default; `--lang tr` / the Action input `lang: tr` for Turkish). The longer documents under `docs/` (reports, research notes, the demo script) are still in Turkish only.
 
 Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; not in this repository).
 
@@ -142,6 +142,7 @@ The Action builds its measuring tool from its own folder; your repository does n
   with:
     wasm: target/wasm32v1-none/release/my_contract.wasm
     scenarios: scenarios/my-contract.json
+    lang: en   # language of the PR comment: en (default) or tr
 ```
 
 Limits: measurements run on the local Soroban host (soroban-sdk 30); that host rejects contracts that need a newer protocol (the SDK 29 host rejected a contract built with SDK 30 for exactly this reason). Scenarios where the contract calls another contract are not supported yet. Complex-type (struct/map) arguments are not supported yet. The native comparison exists only in the built-in demo-lab mode.

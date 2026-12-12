@@ -2,6 +2,20 @@
 // DEMO / TESTNET ONLY. Ağ erişimi yok; yalnızca verilen XDR'ı çözümler.
 import { Address, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-base";
 
+/** Hata iletisi Türkçe kalır (geriye uyum); `en` alanı İngilizce karşılığını taşır. CLI dile göre seçer. */
+export class LocalizedError extends Error {
+  readonly en: string;
+  constructor(tr: string, en: string) {
+    super(tr);
+    this.name = "LocalizedError";
+    this.en = en;
+  }
+  /** İstenen dilde ileti. */
+  text(lang: "tr" | "en" | undefined): string {
+    return lang === "en" ? this.en : this.message;
+  }
+}
+
 export const NETWORKS = {
   testnet: "Test SDF Network ; September 2015",
   local: "Standalone Network ; February 2017",
@@ -10,7 +24,10 @@ export type AllowedNetwork = keyof typeof NETWORKS;
 
 export function passphraseFor(network: string): string {
   if (network in NETWORKS) return NETWORKS[network as AllowedNetwork];
-  throw new Error(`Ağ "${network}" desteklenmiyor (yalnızca testnet, local). Bu demo mainnet'i desteklemez.`);
+  throw new LocalizedError(
+    `Ağ "${network}" desteklenmiyor (yalnızca testnet, local). Bu demo mainnet'i desteklemez.`,
+    `Network "${network}" is not supported (testnet and local only). This demo does not support mainnet.`,
+  );
 }
 
 export interface Invocation {
@@ -112,7 +129,10 @@ export function decodeTransaction(envelopeXdr: string, network: string = "testne
   const inner = "innerTransaction" in tx ? (tx as { innerTransaction: typeof tx }).innerTransaction : tx;
   const ops = (inner as unknown as { operations: { type: string; func?: xdr.HostFunction; auth?: xdr.SorobanAuthorizationEntry[] }[] }).operations;
   const op = ops.find((o) => o.type === "invokeHostFunction");
-  if (!op || !op.func) throw new Error("İşlemde invokeHostFunction işlemi yok (bu araç yalnızca Soroban işlemlerini çözer).");
+  if (!op || !op.func) throw new LocalizedError(
+    "İşlemde invokeHostFunction işlemi yok (bu araç yalnızca Soroban işlemlerini çözer).",
+    "The transaction has no invokeHostFunction operation (this tool only decodes Soroban transactions).",
+  );
   const auth = (op.auth ?? []).map(decodeAuth);
   const hf = op.func;
   const kind = hf.switch().name;
@@ -376,22 +396,28 @@ export function renderTree(inv: Invocation, indent = ""): string {
   return [line, ...inv.subs.map((s) => renderTree(s, indent + "  └ "))].join("\n");
 }
 
-export function renderReport(tx: DecodedTx, result: Analysis): string {
-  const icon = { block: "🛑 İMZALAMA (BLOCK)", review: "⚠️ İNCELE (REVIEW)", ok: "✅ Gizli risk bulunmadı (OK)" }[result.verdict];
-  const lines: string[] = ["✈️ FlightCheck, imza öncesi analiz", ""];
-  lines.push(`Kaynak hesap : ${short(tx.source)}`);
-  lines.push(`İşlem karması: ${tx.txHash}`);
+export function renderReport(tx: DecodedTx, result: Analysis, lang?: Lang): string {
+  const icon = {
+    block: L(lang, "🛑 İMZALAMA (BLOCK)", "🛑 DO NOT SIGN (BLOCK)"),
+    review: L(lang, "⚠️ İNCELE (REVIEW)", "⚠️ REVIEW"),
+    ok: L(lang, "✅ Gizli risk bulunmadı (OK)", "✅ No hidden risk found (OK)"),
+  }[result.verdict];
+  const lines: string[] = [L(lang, "✈️ FlightCheck, imza öncesi analiz", "✈️ FlightCheck, pre-signing analysis"), ""];
+  lines.push(`${L(lang, "Kaynak hesap : ", "Source account: ")}${short(tx.source)}`);
+  lines.push(`${L(lang, "İşlem karması: ", "Tx hash       : ")}${tx.txHash}`);
   if (tx.hostFunction.type === "invoke_contract") {
-    lines.push(`Çağrı        : ${renderTree(tx.hostFunction.invocation)}`);
+    lines.push(`${L(lang, "Çağrı        : ", "Call          : ")}${renderTree(tx.hostFunction.invocation)}`);
   } else {
-    lines.push(`İşlem tipi   : ${tx.hostFunction.type}`);
+    lines.push(`${L(lang, "İşlem tipi   : ", "Tx type       : ")}${tx.hostFunction.type}`);
   }
+  const own = L(lang, "kaynak hesap", "source account");
   tx.auth.forEach((a, i) => {
-    lines.push(`Yetki #${i + 1}     : ${a.credential === "address" ? short(a.address!) : "kaynak hesap"}${a.expirationLedger ? ` (ledger ${a.expirationLedger}'e kadar)` : ""}`);
+    const until = a.expirationLedger ? L(lang, ` (ledger ${a.expirationLedger}'e kadar)`, ` (until ledger ${a.expirationLedger})`) : "";
+    lines.push(`${L(lang, `Yetki #${i + 1}     : `, `Auth #${i + 1}       : `)}${a.credential === "address" ? short(a.address!) : own}${until}`);
     lines.push(renderTree(a.root, "   "));
   });
   lines.push("");
-  lines.push(`Karar: ${icon}`);
+  lines.push(`${L(lang, "Karar: ", "Verdict: ")}${icon}`);
   for (const f of result.findings) lines.push(`  [${f.severity.toUpperCase()}] ${f.title}: ${f.detail}`);
   return lines.join("\n");
 }

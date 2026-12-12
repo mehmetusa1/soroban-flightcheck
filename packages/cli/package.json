@@ -11,7 +11,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test test/lib.test.ts test/comment.test.ts",
+    "test": "node --test test/lib.test.ts test/comment.test.ts test/cli.test.ts",
     "build": "node build.mjs",
     "prepack": "node build.mjs"
   },

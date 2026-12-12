@@ -75,3 +75,35 @@ test("ortak modül maliyeti: boyut değişmediyse, az fonksiyon varsa veya biri 
   assert.equal(sharedModuleCost(rows.slice(0, 2), { base: 100, head: 120 }), undefined);
   assert.equal(sharedModuleCost([...rows, row("fast", 500, 400)], { base: 100, head: 120 }), undefined);
 });
+
+// ---------- dil (tr / en) ----------
+import { errorText, renderMarkdown } from "../src/lib.ts";
+
+test("lang: markdown iki dilde üretilir; marker, sayılar ve karar dilden bağımsızdır", () => {
+  const base = snap({ deposit: m(1000), get: m(500) });
+  const head = snap({ deposit: m(1600), get: m(500) });
+  const tr = diffSnapshots(base, head, th, "tr");
+  const en = diffSnapshots(base, head, th, "en");
+  assert.equal(tr.failed, true);
+  assert.equal(en.failed, true);
+  const mdTr = renderMarkdown(tr, th, { base: "base", head: "head" }, "tr");
+  const mdEn = renderMarkdown(en, th, { base: "base", head: "head" }, "en");
+  assert.ok(mdTr.includes("<!-- flightcheck-diff -->") && mdEn.includes("<!-- flightcheck-diff -->"));
+  assert.match(mdTr, /eşik aşıldı/);
+  assert.match(mdTr, /Sonuç: ❌ 1 fonksiyon/);
+  assert.match(mdEn, /threshold exceeded/);
+  assert.match(mdEn, /Result: ❌ 1 function\(s\) exceeded the threshold → CI failed/);
+  assert.match(mdEn, /CPU \+60\.0% \(threshold \+10%\)/);
+  assert.doesNotMatch(mdEn, /[çğıöşüÇĞİÖŞÜ]/);
+  // varsayılan (lang verilmezse) Türkçe kalır: eski çağıranlar bozulmaz
+  assert.match(renderMarkdown(diffSnapshots(base, head, th), th, { base: "b", head: "h" }), /Sonuç:/);
+});
+
+test("lang: hata iletileri iki dilde, ileti (message) Türkçe kalır", () => {
+  let err: unknown;
+  try { assertNetworkAllowed("", "mainnet"); } catch (e) { err = e; }
+  assert.match(errorText(err, "tr"), /izinli değil/);
+  assert.match(errorText(err, "en"), /is not allowed/);
+  assert.match((err as Error).message, /izinli değil/);
+  assert.equal(errorText(new Error("plain"), "en"), "plain");
+});
