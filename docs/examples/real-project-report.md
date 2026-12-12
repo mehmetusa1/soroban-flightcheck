@@ -1,11 +1,13 @@
-# Gerçek proje raporu: resmi Soroban token örneği
+🌐 [Türkçe](real-project-report.tr.md) · **English**
 
-**Kaynak:** `stellar/soroban-examples` → `token` (Apache-2.0), commit `53536cf` (2026-12-08). Kod bu depoya **eklenmedi**; ayrı bir klasöre klonlanıp derlendi, yalnızca ölçüm sonuçları buradadır. Derleme: `stellar contract build` (soroban-sdk 30). WASM 6788 bayt.
-**Yöntem:** FlightCheck genel senaryo modu (`scenarios/soroban-examples-token.json`), yerel Soroban host'u. Ardından aynı kontrat testnet'e dağıtılıp (`CDI2KVPD…NDEP`, değersiz testnet parası) RPC simülasyonuyla karşılaştırıldı. DEMO / TESTNET.
+# Real project report: the official Soroban token example
 
-## 1) Yerel ölçüm (derlenmiş WASM)
+**Source:** `stellar/soroban-examples` → `token` (Apache-2.0), commit `53536cf` (2026-12-08). The code was **not added** to this repository; it was cloned into a separate folder and built, and only the measurement results are here. Build: `stellar contract build` (soroban-sdk 30). WASM 6788 bytes.
+**Method:** FlightCheck generic scenario mode (`scenarios/soroban-examples-token.json`), local Soroban host. Then the same contract was deployed to testnet (`CDI2KVPD…NDEP`, worthless testnet money) and compared with RPC simulation. DEMO / TESTNET.
 
-| Fonksiyon | CPU (komut) | RAM (bayt) | Yazma (kayıt / bayt) |
+## 1) Local measurement (compiled WASM)
+
+| Function | CPU (instructions) | RAM (bytes) | Writes (entries / bytes) |
 | :-- | --: | --: | :-- |
 | `mint` | 478,992 | 1,226,404 | 2 / 216 |
 | `transfer` | 548,333 | 1,230,587 | 3 / 360 |
@@ -14,9 +16,9 @@
 | `burn` | 483,085 | 1,225,821 | 2 / 216 |
 | `balance` | 421,164 | 1,220,281 | 0 / 0 |
 
-## 2) Testnet RPC ile karşılaştırma
+## 2) Comparison with testnet RPC
 
-| Çağrı | Yerel CPU | RPC CPU | Fark | RPC kaynak ücreti (stroop) |
+| Call | Local CPU | RPC CPU | Difference | RPC resource fee (stroops) |
 | :-- | --: | --: | :-- | --: |
 | `mint` | 478,992 | 645,678 | +166,686 (×1.348) | 8,682 |
 | `transfer` | 548,333 | 731,981 | +183,648 (×1.335) | 197,747 |
@@ -26,14 +28,14 @@
 | `balance` | 421,164 | 563,311 | +142,147 (×1.338) | 6,723 |
 | `transfer_from_spender_is_source` | 656,212 | 907,217 | +251,005 (×1.383) | 199,849 |
 
-## 3) Bulgular (sayılar ölçüldü; nedenler çıkarımdır ve öyle işaretlendi)
+## 3) Findings (the numbers were measured; the causes are inferences and are marked as such)
 
-1. **Ölçüm ortamı güncel SDK'yı bilmeliydi.** Resmi örnek SDK 30 ile derlenmiş; SDK 29 host'u `contract protocol number is newer than host: 30` diyerek reddetti. Host SDK 30'a yükseltildi; demo-lab sayıları en çok %0,01 değişti, önceki sonuçlar geçerli kaldı.
-2. **Yerel ölçüm ağdan tutarlı biçimde düşük:** ayrı yetki girdisi gerektirmeyen 5 çağrıda (`mint`, `transfer`, `approve`, `burn`, `balance`) fark +142–184 bin komut (×1,30–1,39); spender'ın işlem kaynağı olduğu `transfer_from` varyantında +251 bin (×1,38). Demo kontratta ölçülen +130–148 bin ile aynı mertebe: sabit bir ağ iç yükü. **Karşılaştırma (taban ↔ PR) aynı yöntemle yapıldığı için bu sabit yük farkı etkilemez.**
-3. **Ayrı yetki girdisi (kaynak hesap ≠ yetkili) pahalıdır:** `transfer_from` aynı çağrı, işlemin kaynağı spender olunca 1.784.601 → 907.217 komuta düştü (**−877.384**). Fark ölçüldü; nedeni çıkarım: yerel `mock_all_auths` ölçümü ayrı yetki girdisinin işlenmesini (büyük olasılıkla imza doğrulaması dahil) içermiyor. Gerçek kullanımda spender'ın ayrı imzası gerekiyorsa ağdaki CPU, yerel tablodan bu kadar yüksek çıkar. Bu ayrıştırma (ne kadarı imza, ne kadarı başka işlem) yapılmadı.
-4. **Ücretin büyük kısmı CPU'dan değil, yeni kayıt oluşturmaktan gelmiş görünüyor:** `transfer` ücreti alıcının bakiye kaydı yokken **197.747**, kaydı varken **10.706** stroop (aynı çağrı, aynı kontrat). ~187 bin stroop'luk fark, alıcı için yeni kalıcı kayıt oluşmasıyla birlikte ortadan kalktı (bu bir çıkarımdır: tek değişen, alıcıya 1 birim mint edilmesiydi; ücret kalemleri ayrıştırılmadı). Yerel ücret tahmini bu yüzden raporlanmaz; ücret yalnızca RPC'den okunmalıdır.
+1. **The measurement environment had to know the current SDK.** The official example is built with SDK 30; the SDK 29 host rejected it with `contract protocol number is newer than host: 30`. The host was upgraded to SDK 30; the demo-lab numbers changed by at most 0.01%, so the earlier results stay valid.
+2. **The local measurement is consistently lower than the network:** in the 5 calls that need no separate authorization entry (`mint`, `transfer`, `approve`, `burn`, `balance`) the difference is +142–184 thousand instructions (×1.30–1.39); in the `transfer_from` variant where the spender is the transaction source it is +251 thousand (×1.38). This is the same order as the +130–148 thousand measured on the demo contract: a constant network overhead. **Because the comparison (base ↔ PR) is done with the same method, this constant overhead does not affect the difference.**
+3. **A separate authorization entry (source account ≠ authorizer) is expensive:** for the same `transfer_from` call, CPU dropped from 1,784,601 to 907,217 instructions when the spender is the transaction source (**−877,384**). The difference was measured; the cause is an inference: the local `mock_all_auths` measurement does not include processing a separate authorization entry (most likely including signature verification). If the spender's separate signature is required in real use, the CPU on the network will be this much higher than the local table. This breakdown (how much is the signature, how much is other work) was not done.
+4. **Most of the fee seems to come from creating a new entry, not from CPU:** the `transfer` fee was **197,747** stroops when the recipient's balance entry did not exist, and **10,706** when it did (same call, same contract). The difference of about 187 thousand stroops went away once a new persistent entry existed for the recipient (this is an inference: the only change was minting 1 unit to the recipient; the fee items were not broken down). That is why a local fee estimate is not reported; the fee should be read only from RPC.
 
-## 4) Sınırlar
-- Yalnızca tek kontrat ölçüldü. `liquidity_pool` gibi başka bir token kontratını çağıran kontratlar için senaryo modu henüz yan kontrat kaydetmeyi desteklemiyor (ölçülemedi).
-- Karmaşık yapı (struct/map) argümanları desteklenmiyor.
-- Testnet'e dağıtım ve çağrılar değersiz testnet parasıyla yapıldı; mainnete dokunulmadı.
+## 4) Limits
+- Only one contract was measured. For contracts that call another token contract, such as `liquidity_pool`, the scenario mode does not yet support registering a side contract (could not be measured).
+- Complex (struct/map) arguments are not supported.
+- Deployment to testnet and the calls were made with worthless testnet money; mainnet was not touched.

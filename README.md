@@ -15,7 +15,7 @@ A two-part security tool for Soroban:
 
 ![FlightCheck demo: the hidden-drainer transaction gets a DO NOT SIGN verdict, the clean one passes](docs/demo/flightcheck-demo.gif)
 
-*Above: the "Hidden drainer" example gets a **DO NOT SIGN** verdict because of an unlimited token spending allowance (`approve`), while a clean `deposit` transaction passes. Demo narration script: [docs/demo/DEMO.md](docs/demo/DEMO.md) (Turkish).*
+*Above: the "Hidden drainer" example gets a **DO NOT SIGN** verdict because of an unlimited token spending allowance (`approve`), while a clean `deposit` transaction passes. Demo narration script: [docs/demo/DEMO.md](docs/demo/DEMO.md) (Turkish: [DEMO.tr.md](docs/demo/DEMO.tr.md)).*
 
 ## What you should know (honest status)
 
@@ -23,7 +23,7 @@ A two-part security tool for Soroban:
 - **Measurements come from the local Soroban host and the testnet RPC;** mainnet fees were not measured. Read fee figures from the RPC only.
 - **`restorePreamble` (restoring an archived entry) is not verified yet;** it will be tried once the legacy entry's TTL expires on 2026-12-18.
 - The npm package is prepared but **not published**.
-- **Language:** the web page, the CLI output and the PR comment from the GitHub Action are bilingual (English by default; `--lang tr` / the Action input `lang: tr` for Turkish). The longer documents under `docs/` (reports, research notes, the demo script) are still in Turkish only.
+- **Language:** the web page, the CLI output and the PR comment from the GitHub Action are bilingual (English by default; `--lang tr` / the Action input `lang: tr` for Turkish). The longer documents under `docs/` (reports, research notes, the demo script) come in English and Turkish (`*.tr.md`); the example reports under `docs/examples/lab` have a Turkish copy as `*.report.tr.txt`.
 
 Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; not in this repository).
 

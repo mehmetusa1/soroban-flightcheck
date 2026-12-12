@@ -1,19 +1,21 @@
-# Demo senaryosu (≈ 2 dakika)
+🌐 [Türkçe](DEMO.tr.md) · **English**
 
-Gerekli: tarayıcı. Canlı sayfa: https://mehmetusa1.github.io/soroban-flightcheck/ (veya yerelde `node apps/web/build.mjs && node apps/web/serve.mjs`).
-Hepsi **testnet**; hiçbir şey imzalanmaz, hiçbir veri sayfadan çıkmaz.
+# Demo script (≈ 2 minutes)
 
-| # | Ekranda | Söylenecek |
+Needed: a browser. Live page: https://sorobanflightcheck.vercel.app/ (mirror: https://mehmetusa1.github.io/soroban-flightcheck/, or locally with `node apps/web/build.mjs && node apps/web/serve.mjs`). The page has a TR/EN switch (top right); the narration below uses the English labels.
+Everything is **testnet**; nothing is signed and no data leaves the page.
+
+| # | On screen | Say |
 | :-- | :-- | :-- |
-| 1 | Sayfa açılış (başlık, "TESTNET DEMO" etiketi) | "İmzalamadan önce bir işlemin gerçekte ne yaptığını gösteren bir güvenlik duvarı. Cüzdanlar çoğu zaman yalnızca bir karma (hash) gösterir; kullanıcı neyi onayladığını bilmez." |
-| 2 | **1 · Gizli drainer** örneğini seç | "Bu işlem 'Airdrop Claim' gibi görünüyor." |
-| 3 | Sonuç: kırmızı **İMZALAMA** kararı, yetki ağacı | "FlightCheck yetki ağacını açtı: işlemin içinde gizli bir `approve` var." |
-| 4 | Bulgular: **KRİTİK – Sınırsız token harcama yetkisi** | "Başka bir adrese sınırsız harcama izni veriyor. Kullanıcı bunu hiçbir yerde görmezdi." |
-| 5 | Aşağı kaydır: Ledger ile imza paneli, imza düğmesi kapalı | "Karar İMZALAMA olduğu için imza düğmesi kapalı. Cihazsız (simüle) mod ile Ledger akışını gösterebiliyoruz; gerçek cihazla henüz denenmedi." |
-| 6 | **3 · Temiz işlem (deposit)** | "Aynı araç temiz bir işlemde 'Gizli risk bulunmadı' diyor, ama çağrıyı kendiniz okuyun uyarısıyla." |
-| 7 | (İsteğe bağlı) PR #1 sayfası: CI yorumu | "Geliştirici tarafı: bir PR kontratı yavaşlatırsa Action tablo yorumu bırakır ve `deposit` +%57 ile eşiği aşar." |
+| 1 | Page opens (title, "TESTNET DEMO" label) | "A firewall that shows what a transaction really does before you sign it. Wallets often show only a hash, so the user does not know what they are approving." |
+| 2 | Pick the **1 · Hidden drainer** example | "This transaction looks like an 'Airdrop Claim'." |
+| 3 | Result: red **DO NOT SIGN** verdict, authorization tree | "FlightCheck opened the authorization tree: there is a hidden `approve` inside the transaction." |
+| 4 | Findings: **CRITICAL – Unlimited token spending allowance** | "It grants unlimited spending rights to another address. The user would never see this anywhere." |
+| 5 | Scroll down: signing panel with Ledger, the sign button is disabled | "The verdict is DO NOT SIGN, so the sign button is disabled. We can show the Ledger flow with the device-less (simulated) mode; it has not been tried with a real device yet." |
+| 6 | **3 · Clean transaction (deposit)** | "On a clean transaction the same tool says 'No hidden risk found', but with the reminder to read the call yourself." |
+| 7 | (Optional) PR #1 page: the CI comment | "The developer side: if a PR makes the contract slower, the Action leaves a table comment, and `deposit` crosses the threshold with +57%." |
 
-## Soru gelirse
-- **"Gerçek Ledger ile denediniz mi?"** Hayır, cihaz yok. Simüle cihaz ve testlerle doğrulandı.
-- **"Mainnet?"** Hayır; araç mainnet'i reddeder.
-- **"Kuantum?"** Bilgi notu olarak var (ML-DSA, CAP-0087); karara etki etmez.
+## If asked
+- **"Have you tried it with a real Ledger?"** No, there is no device. It was verified with the simulated device and tests.
+- **"Mainnet?"** No; the tool refuses mainnet.
+- **"Quantum?"** It is there as an information note (ML-DSA, CAP-0087); it does not affect the verdict.

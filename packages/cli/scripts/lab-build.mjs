@@ -57,6 +57,7 @@ for (const s of scenarios) {
   let decoded, code = 0;
   try { decoded = execFileSync("node", args, { encoding: "utf8" }); } catch (e) { decoded = e.stdout ?? String(e); code = e.status ?? 2; }
   writeFileSync(`${out}/${s.name}.report.txt`, decoded);
+  try { writeFileSync(`${out}/${s.name}.report.tr.txt`, execFileSync("node", [...args, "--lang", "tr"], { encoding: "utf8" })); } catch (e) { writeFileSync(`${out}/${s.name}.report.tr.txt`, e.stdout ?? String(e)); }
   const verdict = /BLOCK/.test(decoded) ? "block" : /REVIEW/.test(decoded) ? "review" : /OK/.test(decoded) ? "ok" : "?";
   const pass = verdict === s.expected;
   summary.push({ name: s.name, auth_entries: auth.length, verdict, expected: s.expected, pass });

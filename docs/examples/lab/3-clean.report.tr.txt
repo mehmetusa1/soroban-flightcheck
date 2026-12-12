@@ -1,0 +1,9 @@
+✈️ FlightCheck, imza öncesi analiz
+
+Kaynak hesap : GBZC…J74S
+İşlem karması: cb76b15f1234ffc6c8a6eeaef34f7ee098bdfd4903b68fb6445e1bffa2bf28e9
+Çağrı        : CBSP…MNSU.deposit(GBZC…J74S, "5")
+Yetki #1     : kaynak hesap
+   CBSP…MNSU.deposit(GBZC…J74S, "5")
+
+Karar: ✅ Gizli risk bulunmadı (OK)

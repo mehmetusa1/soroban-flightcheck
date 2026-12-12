@@ -1,27 +1,29 @@
-# Post-quantum araştırma notu (2026-12-11)
+🌐 [Türkçe](post-quantum.tr.md) · **English**
 
-Amaç: FlightCheck'e post-quantum (PQ) desteği eklemeden önce Stellar/Soroban'ın gerçek durumunu bilmek.
-Birincil kaynak: CAP-0087 (stellar-protocol, durum: Implemented, protokol 30). Diğerleri ikincil; ikincil olanlar işaretlendi.
+# Post-quantum research note (2026-12-11)
 
-## Doğrulanmış (CAP-0087 metninden)
-- Protokol 30'da üç host fonksiyonu var: `verify_sig_ml_dsa_44/65/87` (FIPS 204, harici arayüz, `context` 0–255 bayt).
-- Anahtar/imza boyutları: ML-DSA-44 1312/2420 B, -65 1952/3309 B, -87 2592/4627 B.
-- Doğrulama başarısızsa **false dönmez, trap eder**. Maliyet ayrı `ContractCostType` girdileriyle ölçülür (anahtar açma + imza çözme + doğrulama).
-- Kapsam: **kontrat hesabının yetkilendirmesi** (`__check_auth`). İşlem zarfı hâlâ Ed25519 ile imzalanır.
+Goal: to know the real state of Stellar/Soroban before adding post-quantum (PQ) support to FlightCheck.
+Primary source: CAP-0087 (stellar-protocol, status: Implemented, protocol 30). The others are secondary; secondary sources are marked.
 
-## İkincil kaynaklardan (kesin değil)
-- Ağ: testnet'te 3 Kasım, mainnet'te 23 Kasım 2026 (OpenZeppelin issue #1014 ve haber siteleri; resmi güncelleme "Kasım'da mainnet" diyor).
-- Host fonksiyon maliyeti (soroban-sdk 30 test bütçesi, **kalibrasyon kesinleşmemiş**): -44 ≈ 2,1M, -65 ≈ 3,2M, -87 ≈ 4,9M CPU talimatı.
-- Kontrat içinde (host fonksiyonsuz) ML-DSA-65 ≈ 77,5M, -44 ≈ 51M talimat (latticework-dev ölçümü, protokol 27). Ledger başına bütçenin ~%13'ü. Host fonksiyonu bu yüzden eklendi.
-- Klasik hesaplara PQ imzacı: Aşama 2, hedef 2027 (kaynaklar Q1 2027 diyor), Ed25519'un kaldırılması (Aşama 3) için tarih yok.
-- Falcon/FN-DSA: Stellar'da yok (SCF #40 projesi var). NIST FIPS 206 hâlâ taslak. SLH-DSA/Winternitz için Stellar desteği bulunamadı.
-- Ledger: ML-DSA yalnızca deneysel SDK'da (Haziran 2026), donanım hızlandırıcı ve sertleştirilmiş sürüm 2027. Ledger zincirlere **hibrit** (klasik + PQ) öneriyor. Stellar için Ledger'da PQ imzası yok.
-- Güvenlik: kullanılan Rust `ml-dsa` 0.1.1 kütüphanesi "bağımsız denetlenmedi" diyor; denetlenmiş saf-Rust ML-DSA yok.
-- Referans demolar (kod kopyalamadan önce lisans/inceleme): kalepail/pq-wallet-tour (ML-DSA-65 kontrat hesabı, Apache-2.0), latticework-dev/soroban-ml-dsa.
+## Verified (from the CAP-0087 text)
+- Protocol 30 has three host functions: `verify_sig_ml_dsa_44/65/87` (FIPS 204, external interface, `context` 0–255 bytes).
+- Key/signature sizes: ML-DSA-44 1312/2420 B, -65 1952/3309 B, -87 2592/4627 B.
+- If verification fails, it **does not return false, it traps**. Cost is measured with separate `ContractCostType` entries (key decoding + signature decoding + verification).
+- Scope: **authorization of a contract account** (`__check_auth`). The transaction envelope is still signed with Ed25519.
 
-## FlightCheck için sonuçlar
-1. Yapılabilir ve anlamlı: PQ doğrulayan kontrat hesabının gerçek maliyetini ölçmek (FlightCheck'in ana işi).
-2. Bildirilebilir: yetki girdisi kontrat adresinde ve imza baytları 2420/3309/4627 uzunluğundaysa ML-DSA imzası; yalnızca Ed25519 imzacılar için "kuantuma dayanıklı değil" bilgi notu (BLOCK değil).
-3. İddia sınırı: "PQ Stellar işlemi" değil, "PQ kontrat hesabı yetkilendirmesi". Zarf Ed25519.
-4. Denetlenmemiş kütüphane: demo yalnızca testnet, README'de belirt.
-5. Doğrulanacak: soroban-sdk 30 artık çözülüyor mu (29.0.1'e sabitlemiştik); host fonksiyon maliyetinin RPC'deki gerçek değeri.
+## From secondary sources (not certain)
+- Network: 3 November on testnet, 23 November 2026 on mainnet (OpenZeppelin issue #1014 and news sites; the official update says "mainnet in November").
+- Host function cost (soroban-sdk 30 test budget, **calibration not final**): -44 ≈ 2.1M, -65 ≈ 3.2M, -87 ≈ 4.9M CPU instructions.
+- Inside a contract (without a host function) ML-DSA-65 ≈ 77.5M, -44 ≈ 51M instructions (measurement by latticework-dev, protocol 27). About 13% of the per-ledger budget. This is why the host function was added.
+- PQ signers for classic accounts: Phase 2, target 2027 (sources say Q1 2027); there is no date for removing Ed25519 (Phase 3).
+- Falcon/FN-DSA: not on Stellar (there is an SCF #40 project). NIST FIPS 206 is still a draft. No Stellar support found for SLH-DSA/Winternitz.
+- Ledger: ML-DSA only in the experimental SDK (June 2026); hardware accelerator and hardened version in 2027. Ledger recommends **hybrid** (classic + PQ) for chains. There is no PQ signature on Ledger for Stellar.
+- Security: the Rust `ml-dsa` 0.1.1 library we use says "not independently audited"; there is no audited pure-Rust ML-DSA.
+- Reference demos (check license/review before copying code): kalepail/pq-wallet-tour (ML-DSA-65 contract account, Apache-2.0), latticework-dev/soroban-ml-dsa.
+
+## Conclusions for FlightCheck
+1. Doable and meaningful: measuring the real cost of a contract account that verifies PQ signatures (FlightCheck's main job).
+2. Reportable: an ML-DSA signature if the auth entry is on a contract address and the signature bytes are 2420/3309/4627 long; an information note "not quantum-resistant" only for Ed25519-only signers (not a BLOCK).
+3. Claim boundary: not a "PQ Stellar transaction" but "PQ contract-account authorization". The envelope is Ed25519.
+4. Unaudited library: the demo is testnet only; state this in the README.
+5. To verify: whether soroban-sdk 30 now resolves (we had pinned to 29.0.1); the real cost of the host function on RPC.

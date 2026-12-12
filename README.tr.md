@@ -15,7 +15,7 @@ Soroban için iki parçalı güvenlik aracı:
 
 ![FlightCheck demo: gizli drainer işlemi İMZALAMA kararı alır, temiz işlem geçer](docs/demo/flightcheck-demo.gif)
 
-*Yukarıda: "Gizli drainer" örneği sınırsız token harcama yetkisi (approve) yüzünden **İMZALAMA** kararı alır; temiz bir `deposit` işlemi geçer. Demo konuşma metni: [docs/demo/DEMO.md](docs/demo/DEMO.md).*
+*Yukarıda: "Gizli drainer" örneği sınırsız token harcama yetkisi (approve) yüzünden **İMZALAMA** kararı alır; temiz bir `deposit` işlemi geçer. Demo konuşma metni: [docs/demo/DEMO.tr.md](docs/demo/DEMO.tr.md) (İngilizce: [DEMO.md](docs/demo/DEMO.md)).*
 
 ## Bilmeniz gerekenler (dürüst durum)
 
@@ -23,7 +23,7 @@ Soroban için iki parçalı güvenlik aracı:
 - **Ölçümler yerel Soroban host'u ve testnet RPC'dir;** ana ağ ücretleri ölçülmedi. Ücret rakamı yalnızca RPC'den okunmalıdır.
 - **`restorePreamble` (arşivlenmiş kaydın geri yüklenmesi) henüz doğrulanmadı;** legacy kaydın TTL'i 2026-12-18'de dolunca denenecek.
 - npm paketi hazırlandı ama **yayınlanmadı**.
-- **Dil:** web sayfası, CLI çıktısı ve GitHub Action PR yorumu iki dillidir (varsayılan İngilizce; Türkçe için `--lang tr` / Action girdisi `lang: tr`). `docs/` altındaki uzun belgeler yalnızca Türkçedir.
+- **Dil:** web sayfası, CLI çıktısı ve GitHub Action PR yorumu iki dillidir (varsayılan İngilizce; Türkçe için `--lang tr` / Action girdisi `lang: tr`). `docs/` altındaki uzun belgeler hem İngilizce hem Türkçe sunulur (Türkçeler `*.tr.md`); `docs/examples/lab` altındaki örnek raporların Türkçesi `*.report.tr.txt` dosyalarıdır.
 
 Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur).
 
@@ -35,7 +35,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 | 2 | `contracts/demo-lab` kontratı (4 test, WASM 2.9 KB) | ✅ |
 | 3 | `crates/flightcheck-bench` (WASM ölçümü, `docs/examples/bench-demo-lab.json`) | ✅ |
 | 4 | TTL zaman atlama testi (`flightcheck-bench ttl`, `docs/examples/ttl-time-travel-demo-lab.json`) | ✅ |
-| 5a | snapshot / diff / eşik CLI (`packages/cli`, `docs/examples/pr-diff-example.md`) | ✅ |
+| 5a | snapshot / diff / eşik CLI (`packages/cli`, `docs/examples/pr-diff-example.tr.md`) | ✅ |
 | 5b | GitHub Action + PR yorumu (`action.yml`): **GitHub'da gerçek PR üzerinde çalıştırıldı** (özel test deposu): tablo yorumu düştü, `deposit` +%55,1 ile eşiği aştı ve kontrol başarısız oldu, yeniden çalışınca yorum çoğalmadı | ✅ |
 | 5c | Testnet RPC çapraz kontrol (`docs/examples/testnet-crosscheck.json`): TTL ve CPU doğrulandı; `restorePreamble` doğrulaması **2026-12-18 sonrası** (legacy kaydın 7 günlük TTL’i dolunca) | 🟡 |
 | 6a | `@flightcheck/core`: XDR + yetki ağacı çözücü, risk motoru, `flightcheck decode` (9 test; yalnızca sentetik örnek işlemlerle denendi) | ✅ |
@@ -43,7 +43,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 | 6c | Web arayüzü (`apps/web`: derle `node build.mjs`, sun `node serve.mjs`; gerçek tarayıcıda denendi, ağ erişimi CSP ile kapalı, cihaz karması karşılaştırma alanı) | ✅ |
 | 6d | Ledger imza akışı: cihazsız (simüle cihaz) mod tarayıcıda ve testlerle doğrulandı; gerçek Ledger (WebHID) kodu yazıldı, paket tarayıcıda yükleniyor ama **fiziksel cihazla denenmedi** | 🟡 |
 | 5d | Genel senaryo modu (JSON ile herhangi bir WASM'ı ölç) + Action'ın ölçüm aracını kendi klasöründen derlemesi | ✅ yerelde ve GitHub'da denendi |
-| 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.md`) | ✅ tek kontrat; çıkarımlar raporda işaretli |
+| 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.tr.md`) | ✅ tek kontrat; çıkarımlar raporda işaretli |
 
 ## Yapı
 
@@ -77,7 +77,7 @@ MIT, bkz. [LICENSE](LICENSE).
 
 ## Post-quantum hazırlık (7)
 
-Araştırma notu: [`docs/research/post-quantum.md`](docs/research/post-quantum.md). Kapsam: **kontrat hesabının yetkilendirmesi** (CAP-0087, ML-DSA). İşlem zarfı Ed25519 kalır; "post-quantum Stellar işlemi" iddiası yoktur.
+Araştırma notu: [`docs/research/post-quantum.tr.md`](docs/research/post-quantum.tr.md). Kapsam: **kontrat hesabının yetkilendirmesi** (CAP-0087, ML-DSA). İşlem zarfı Ed25519 kalır; "post-quantum Stellar işlemi" iddiası yoktur.
 
 | Adım | Durum |
 |---|---|

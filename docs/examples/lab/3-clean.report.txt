@@ -1,8 +1,9 @@
-✈️ FlightCheck, imza öncesi analiz
+✈️ FlightCheck, pre-signing analysis
 
-Kaynak hesap : GBZC…J74S
-Çağrı        : CBSP…MNSU.deposit(GBZC…J74S, "5")
-Yetki #1     : kaynak hesap
+Source account: GBZC…J74S
+Tx hash       : cb76b15f1234ffc6c8a6eeaef34f7ee098bdfd4903b68fb6445e1bffa2bf28e9
+Call          : CBSP…MNSU.deposit(GBZC…J74S, "5")
+Auth #1       : source account
    CBSP…MNSU.deposit(GBZC…J74S, "5")
 
-Karar: ✅ Gizli risk bulunmadı (OK)
+Verdict: ✅ No hidden risk found (OK)
