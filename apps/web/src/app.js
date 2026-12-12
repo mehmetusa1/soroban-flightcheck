@@ -75,7 +75,7 @@ function renderTree(tx) {
   if (tx.hostFunction.type === "invoke_contract") addTree(t("topCall"), tx.hostFunction.invocation);
   else box.append(el("p", null, t("txType", tx.hostFunction.type)));
   tx.auth.forEach((a, i) => {
-    const who = a.credential === "address" ? short(a.address) : t("sourceAccount");
+    const who = a.credential === "address" ? short(a.address) : a.credential === "unknown" ? t("unknownCredential", a.credentialType) : t("sourceAccount");
     addTree(t("authN", i + 1, who, a.expirationLedger), a.root);
   });
 }

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { analyze, decodeTransaction, passphraseFor, renderReport } from "../src/index.ts";
+import { Account, Address, Operation, TransactionBuilder, xdr } from "@stellar/stellar-base";
+import { analyze, decodeTransaction, LocalizedError, NETWORKS, passphraseFor, renderReport } from "../src/index.ts";
 import { makeCast, scenarioAdminHijack, scenarioCleanSwap, scenarioHiddenDrainer } from "../src/fixtures.ts";
 
 const c = makeCast();
@@ -180,4 +181,52 @@ test("lang: simülasyon ve PQ bulguları da İngilizce olur, Türkçe karakter k
   for (const f of r.findings) assert.doesNotMatch(`${f.title} ${f.detail}`, /[çğıöşüÇĞİÖŞÜ]/, f.id);
   const pq = analyze(decodeTransaction(readFileSync(lab("../pq-signed-ml-dsa.xdr"), "utf8").trim()), { lang: "en", pqReadiness: true });
   for (const f of pq.findings) assert.doesNotMatch(`${f.title} ${f.detail}`, /[çğıöşüÇĞİÖŞÜ]/, f.id);
+});
+
+// ---------- bilinmeyen yetki kimlik türü (ör. ileride protokolün getireceği yeni tür) ----------
+
+/** Geçerli bir işlemde, yetki girdisinin kimlik türü alanını (SorobanCredentialsType) verilen değere çevirir. */
+function withCredentialType(envelopeXdr: string, value: number): string {
+  const raw = Buffer.from(envelopeXdr, "base64");
+  const user = decodeTransaction(envelopeXdr).auth[0]!.address!;
+  // Düzen: [kimlik türü 4][ScAddress ...]; kimlik türü, adresin hemen öncesindeki 4 bayttır.
+  // Aynı adres başka yerlerde de geçebilir (kaynak hesap, argümanlar): kimlik türü 1 olan ilk eşleşme alınır.
+  const needle = new Address(user).toScAddress().toXDR();
+  let k = raw.indexOf(needle);
+  while (k >= 0 && !(k >= 4 && raw.readUInt32BE(k - 4) === 1)) k = raw.indexOf(needle, k + 1);
+  assert.ok(k >= 4, "beklenen: sorobanCredentialsAddress");
+  raw[k - 1] = value;
+  return raw.toString("base64");
+}
+
+test("tanınmayan yetki kimlik türü sessizce kaynak hesap sayılmaz: anlaşılır hata verir", () => {
+  const bad = withCredentialType(scenarioHiddenDrainer(c), 2);
+  assert.throws(
+    () => decodeTransaction(bad),
+    (e: unknown) => e instanceof LocalizedError && /does not recognize/.test(e.en) && /SorobanCredentialsType/.test(e.en) && /DO NOT SIGN/.test(e.en),
+  );
+});
+
+test("kaynak hesap kimlik türü ve adres kimlik türü doğru etiketlenir", () => {
+  const good = scenarioHiddenDrainer(c);
+  assert.equal(decodeTransaction(good).auth[0]!.credential, "address");
+  const env = TransactionBuilder.fromXDR(good, NETWORKS.testnet) as unknown as { operations: { auth: xdr.SorobanAuthorizationEntry[] }[] };
+  const entry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(),
+    rootInvocation: env.operations[0]!.auth[0]!.rootInvocation(),
+  });
+  const op = Operation.invokeContractFunction({ contract: c.vault, function: "claim", args: [], auth: [entry] });
+  const tx = new TransactionBuilder(new Account(c.user, "1"), { fee: "100", networkPassphrase: NETWORKS.testnet }).addOperation(op).setTimeout(0).build();
+  assert.equal(decodeTransaction(tx.toEnvelope().toXDR("base64")).auth[0]!.credential, "source_account");
+});
+
+test("bilinmeyen kimlik türüne sahip yetki girdisi 'unknown' sayılır, REVIEW verir ve kaynak hesap diye gösterilmez", () => {
+  const tx = decodeTransaction(scenarioCleanSwap(c));
+  tx.auth[0] = { ...tx.auth[0]!, credential: "unknown", credentialType: "sorobanCredentialsFuture" };
+  const r = analyze(tx, { expectedRecipients: [c.pool] });
+  assert.equal(r.verdict, "review");
+  assert.ok(r.findings.some((f) => f.id === "unknown-credential" && f.severity === "high" && f.detail.includes("sorobanCredentialsFuture")));
+  const en = renderReport(tx, analyze(tx, { expectedRecipients: [c.pool], lang: "en" }), "en");
+  assert.match(en, /unrecognized/);
+  assert.doesNotMatch(en, /Auth #1\s*: source account/);
 });

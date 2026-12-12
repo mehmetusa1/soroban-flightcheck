@@ -41,7 +41,10 @@ export interface Invocation {
 }
 
 export interface AuthEntry {
-  credential: "source_account" | "address";
+  /** "unknown": bu sürümün tanımadığı kimlik türü; kaynak hesap gibi GÖSTERİLMEZ, REVIEW verir. */
+  credential: "source_account" | "address" | "unknown";
+  /** credential "unknown" ise XDR'daki tür adı. */
+  credentialType?: string;
   address?: string;
   expirationLedger?: number;
   /** İmza alanının türü ve (bayt ise) uzunluğu; henüz imzalanmamışsa "scvVoid". */
@@ -109,7 +112,8 @@ function walkInvocation(inv: xdr.SorobanAuthorizedInvocation, depth: number, par
 function decodeAuth(e: xdr.SorobanAuthorizationEntry): AuthEntry {
   const cred = e.credentials();
   const root = walkInvocation(e.rootInvocation(), 0, "");
-  if (cred.switch().name === "sorobanCredentialsAddress") {
+  const credType = cred.switch().name;
+  if (credType === "sorobanCredentialsAddress") {
     const a = cred.address();
     const sig = a.signature();
     const type = sig.switch().name;
@@ -121,11 +125,28 @@ function decodeAuth(e: xdr.SorobanAuthorizationEntry): AuthEntry {
       root,
     };
   }
-  return { credential: "source_account", root };
+  // Yalnızca açıkça tanınan tür "kaynak hesap" sayılır; diğer her şey "unknown" (sessiz yanlış etiket yok).
+  if (credType === "sorobanCredentialsSourceAccount") return { credential: "source_account", root };
+  return { credential: "unknown", credentialType: credType, root };
+}
+
+/**
+ * stellar-base'in tanımadığı bir XDR türü (ör. yeni protokolün eklediği yetki kimlik türü) işlemin hiç çözülememesine yol açar.
+ * Bu ham hatayı, ne olduğunu ve ne yapılacağını söyleyen bir iletiye çevirir. İşlem YİNE de çözülmez/imzalanmaz.
+ */
+function explainXdrError(e: unknown): never {
+  const m = e instanceof Error ? /^XDR Read Error: unknown (\w+) member for value (-?\d+)/.exec(e.message) : null;
+  if (!m) throw e;
+  throw new LocalizedError(
+    `İşlemde bu sürümün tanımadığı bir tür var: ${m[1]} = ${m[2]}. İşlem güvenle çözümlenemedi (bu, yeni bir protokol özelliği olabilir); İMZALAMA. FlightCheck'i ve @stellar/stellar-base'i güncelleyin.`,
+    `The transaction contains a type this version does not recognize: ${m[1]} = ${m[2]}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-base.`,
+  );
 }
 
 export function decodeTransaction(envelopeXdr: string, network: string = "testnet"): DecodedTx {
-  const tx = TransactionBuilder.fromXDR(envelopeXdr, passphraseFor(network));
+  const passphrase = passphraseFor(network);
+  let tx: ReturnType<typeof TransactionBuilder.fromXDR>;
+  try { tx = TransactionBuilder.fromXDR(envelopeXdr, passphrase); } catch (e) { explainXdrError(e); }
   const inner = "innerTransaction" in tx ? (tx as { innerTransaction: typeof tx }).innerTransaction : tx;
   const ops = (inner as unknown as { operations: { type: string; func?: xdr.HostFunction; auth?: xdr.SorobanAuthorizationEntry[] }[] }).operations;
   const op = ops.find((o) => o.type === "invokeHostFunction");
@@ -347,6 +368,16 @@ export function analyze(tx: DecodedTx, opts: AnalyzeOptions = {}): Analysis {
     });
   }
   for (const a of tx.auth) {
+    if (a.credential === "unknown") {
+      findings.push({
+        id: "unknown-credential", severity: "high",
+        title: L(opts.lang, "Tanınmayan yetki kimliği türü", "Unrecognized authorization credential type"),
+        detail: L(opts.lang,
+          `Yetki girdisinin kimlik türü (${a.credentialType ?? "?"}) bu sürümde tanınmıyor; kimin yetkilendirdiği doğrulanamadı. İmzalamadan önce elle inceleyin.`,
+          `The authorization entry's credential type (${a.credentialType ?? "?"}) is not recognized by this version; who authorizes could not be verified. Review it manually before signing.`),
+        path: a.root.path,
+      });
+    }
     for (const inv of flatten(a.root)) findings.push(...judge(inv, a.root.fn, opts));
     if (a.expirationLedger !== undefined && opts.latestLedger !== undefined && a.expirationLedger - opts.latestLedger > 2 * DAY_IN_LEDGERS) {
       findings.push({
@@ -411,9 +442,10 @@ export function renderReport(tx: DecodedTx, result: Analysis, lang?: Lang): stri
     lines.push(`${L(lang, "İşlem tipi   : ", "Tx type       : ")}${tx.hostFunction.type}`);
   }
   const own = L(lang, "kaynak hesap", "source account");
+  const unknownWho = (a: AuthEntry) => L(lang, `tanınmayan tür (${a.credentialType ?? "?"})`, `unrecognized type (${a.credentialType ?? "?"})`);
   tx.auth.forEach((a, i) => {
     const until = a.expirationLedger ? L(lang, ` (ledger ${a.expirationLedger}'e kadar)`, ` (until ledger ${a.expirationLedger})`) : "";
-    lines.push(`${L(lang, `Yetki #${i + 1}     : `, `Auth #${i + 1}       : `)}${a.credential === "address" ? short(a.address!) : own}${until}`);
+    lines.push(`${L(lang, `Yetki #${i + 1}     : `, `Auth #${i + 1}       : `)}${a.credential === "address" ? short(a.address!) : a.credential === "unknown" ? unknownWho(a) : own}${until}`);
     lines.push(renderTree(a.root, "   "));
   });
   lines.push("");

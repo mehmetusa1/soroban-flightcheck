@@ -62,6 +62,8 @@ function warningsFor(tx: SingleTx, signerAddress: string): string[] {
         if (who !== signerAddress) {
           out.push(`Yetki girdisi ${who.slice(0, 4)}…${who.slice(-4)} adresine ait; ayrı imza gerekir (bu demo yetki girdilerini imzalamaz).`);
         }
+      } else if (cred.switch().name !== "sorobanCredentialsSourceAccount") {
+        out.push(`Yetki girdisinin kimlik türü (${cred.switch().name}) tanınmıyor; kimin yetkilendirdiği doğrulanamadı.`);
       }
     }
   }

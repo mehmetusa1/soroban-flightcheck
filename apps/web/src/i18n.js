@@ -50,6 +50,7 @@ export const STRINGS = {
     txType: (t) => `İşlem tipi: ${t}`,
     authN: (i, who, ledger) => `İmza yetkisi #${i} · ${who}${ledger ? ` · ledger ${ledger}'e kadar` : ""}`,
     sourceAccount: "kaynak hesap",
+    unknownCredential: (ty) => `tanınmayan tür (${ty ?? "?"})`,
     hashHint: "Cihazdaki karmayı yazarsanız burada karşılaştırılır.",
     hashShort: "En az 8 karakter girin.",
     hashMatch: "✅ Cihazdaki karma bu analizle eşleşiyor.",
@@ -123,6 +124,7 @@ export const STRINGS = {
     txType: (t) => `Transaction type: ${t}`,
     authN: (i, who, ledger) => `Authorization #${i} · ${who}${ledger ? ` · valid until ledger ${ledger}` : ""}`,
     sourceAccount: "source account",
+    unknownCredential: (ty) => `unrecognized type (${ty ?? "?"})`,
     hashHint: "If you type the hash from your device, it is compared here.",
     hashShort: "Enter at least 8 characters.",
     hashMatch: "✅ The hash on the device matches this analysis.",
@@ -162,6 +164,8 @@ const MESSAGE_MAP = [
   [/^Ledger Stellar uygulamasında 'hash signing' kapalı/, () => "'Hash signing' is off in the Ledger Stellar app. Turn it on in the app settings for Soroban transactions."],
   [/^İşlem BLOCK kararı aldı/, () => "The transaction got a BLOCK verdict; it cannot be signed."],
   [/^İşlem incelenmeli \(REVIEW\)/, () => "The transaction needs review (REVIEW); confirm that you accept the risk."],
+  [/^İşlemde bu sürümün tanımadığı bir tür var: (\w+) = (-?\d+)/, (m) => `The transaction contains a type this version does not recognize: ${m[1]} = ${m[2]}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-base.`],
+  [/^Yetki girdisinin kimlik türü \((\w+)\) tanınmıyor/, (m) => `The authorization entry's credential type (${m[1]}) is not recognized; who authorizes could not be verified.`],
   [/^Ağ "(.+)" desteklenmiyor/, (m) => `Network "${m[1]}" is not supported (testnet and local only). This demo does not support mainnet.`],
 ];
 
