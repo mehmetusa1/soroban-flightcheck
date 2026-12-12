@@ -48,7 +48,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 ## Yapı
 
 ```text
-LICENSE  README.md  README.tr.md  Cargo.toml  package.json  flightcheck.toml  render.yaml  vercel.json
+LICENSE  README.md  README.tr.md  Cargo.toml  package.json  flightcheck.toml  vercel.json
 crates/      Rust: flightcheck-bench
 contracts/   Soroban: demo-lab
 packages/    TypeScript: core, cli
@@ -62,7 +62,6 @@ docs/examples/   gerçek PR diff çıktıları
 Sayfa düz statik dosyalardır (`node apps/web/build.mjs` → `apps/web/dist`); her statik barındırıcıda çalışır:
 
 - **GitHub Pages:** hazır (`.github/workflows/pages.yml`); `main`e her gönderimde yeniden yayınlanır.
-- **Render:** `render.yaml` bir Blueprint'tir. Render'da **New → Blueprint** deyip bu depoyu seçin; statik siteler Render'da ücretsizdir ve sonrasında `main`e her gönderimde site otomatik yeniden yayınlanır.
 - **Vercel:** ayarlar `vercel.json`da (Application Preset: **Other**).
 
 ## Lisans

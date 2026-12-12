@@ -48,7 +48,7 @@ Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; 
 ## Layout
 
 ```text
-LICENSE  README.md  README.tr.md  Cargo.toml  package.json  flightcheck.toml  render.yaml  vercel.json
+LICENSE  README.md  README.tr.md  Cargo.toml  package.json  flightcheck.toml  vercel.json
 crates/      Rust: flightcheck-bench
 contracts/   Soroban: demo-lab, attack-lab
 labs/        Soroban: pq (post-quantum contract accounts)
@@ -63,7 +63,6 @@ docs/examples/   real PR diff outputs and measurements
 The page is plain static files (`node apps/web/build.mjs` → `apps/web/dist`), so any static host works:
 
 - **GitHub Pages:** already set up (`.github/workflows/pages.yml`); every push to `main` redeploys.
-- **Render:** `render.yaml` is a Blueprint. In Render choose **New → Blueprint**, pick this repository, and apply. Static sites are free on Render, and after that every push to `main` redeploys automatically.
 - **Vercel:** `vercel.json` holds the settings (Application Preset: **Other**).
 
 ## License
