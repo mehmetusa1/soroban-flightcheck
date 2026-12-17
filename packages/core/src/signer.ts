@@ -1,6 +1,6 @@
 // İmzalayıcılar: gerçek Ledger (hw-app-str) ve cihazsız "simüle cihaz" aynı arayüzü kullanır.
 // DEMO / TESTNET ONLY. Hiçbir şey ağa gönderilmez; yalnızca çevrimdışı imza üretilir.
-import { Address, Keypair, StrKey, TransactionBuilder, hash } from "@stellar/stellar-base";
+import { Address, Keypair, StrKey, TransactionBuilder, hash } from "@stellar/stellar-sdk/base";
 import { passphraseFor } from "./index.ts";
 import type { Analysis } from "./index.ts";
 
@@ -54,16 +54,33 @@ function warningsFor(tx: SingleTx, signerAddress: string): string[] {
     out.push("İşlemin kaynak hesabı imzalayan hesap değil: bu imza ağda GEÇERSİZ sayılır.");
   }
   for (const op of tx.operations) {
-    const auths = (op as unknown as { auth?: { credentials(): { switch(): { name: string }; address(): { address(): Parameters<typeof Address.fromScAddress>[0] } } }[] }).auth ?? [];
+    type AddrCreds = { address(): Parameters<typeof Address.fromScAddress>[0] };
+    type Cred = {
+      switch(): { name: string };
+      address(): AddrCreds;
+      addressV2(): AddrCreds;
+      addressWithDelegates(): { addressCredentials(): AddrCreds; delegates(): unknown[] };
+    };
+    const auths = (op as unknown as { auth?: { credentials(): Cred }[] }).auth ?? [];
     for (const a of auths) {
       const cred = a.credentials();
-      if (cred.switch().name === "sorobanCredentialsAddress") {
-        const who = Address.fromScAddress(cred.address().address()).toString();
+      const kind = cred.switch().name;
+      // Protokol 27: ADDRESS_V2 ve ADDRESS_WITH_DELEGATES de bir adres yetkisidir (aynı denetim); delegeler ayrıca uyarılır.
+      const addrCreds =
+        kind === "sorobanCredentialsAddress" ? cred.address()
+        : kind === "sorobanCredentialsAddressV2" ? cred.addressV2()
+        : kind === "sorobanCredentialsAddressWithDelegates" ? cred.addressWithDelegates().addressCredentials()
+        : undefined;
+      if (addrCreds) {
+        const who = Address.fromScAddress(addrCreds.address()).toString();
         if (who !== signerAddress) {
           out.push(`Yetki girdisi ${who.slice(0, 4)}…${who.slice(-4)} adresine ait; ayrı imza gerekir (bu demo yetki girdilerini imzalamaz).`);
         }
-      } else if (cred.switch().name !== "sorobanCredentialsSourceAccount") {
-        out.push(`Yetki girdisinin kimlik türü (${cred.switch().name}) tanınmıyor; kimin yetkilendirdiği doğrulanamadı.`);
+        if (kind === "sorobanCredentialsAddressWithDelegates") {
+          out.push("Yetki girdisi delege imzalarına dayanıyor; kimin neyi imzaladığı ayrıca doğrulanmalı (bu demo delege imzalarını üretmez).");
+        }
+      } else if (kind !== "sorobanCredentialsSourceAccount") {
+        out.push(`Yetki girdisinin kimlik türü (${kind}) tanınmıyor; kimin yetkilendirdiği doğrulanamadı.`);
       }
     }
   }

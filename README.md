@@ -22,6 +22,7 @@ A two-part security tool for Soroban:
 - **Not tested with a real Ledger device.** The signing flow was verified with a simulated device and tests. The WebHID code is written, but there is no physical device.
 - **Measurements come from the local Soroban host and the testnet RPC;** mainnet fees were not measured. Read fee figures from the RPC only.
 - **`restorePreamble` (restoring an archived entry) is not verified yet;** it will be tried once the legacy entry's TTL expires on 2026-12-18.
+- **Protocol 27 authorization types are decoded, but only tested on synthetic transactions.** `ADDRESS_V2` is shown as a normal address authorization; for `ADDRESS_WITH_DELEGATES` the delegate tree is listed, and a repeated address or a tree deeper than 3 levels (FlightCheck's own threshold, not a protocol limit) gives REVIEW. The test transactions were built with the library itself; no real network transaction of these types was available, and the mainnet activation date was not verified. Types the library does not know are still refused with a clear "do not sign" message. Decoding uses `@stellar/stellar-sdk` 16.4.1 (`/base`).
 - The npm package is prepared but **not published**.
 - **Language:** the web page, the CLI output and the PR comment from the GitHub Action are bilingual (English by default; `--lang tr` / the Action input `lang: tr` for Turkish). The longer documents under `docs/` (reports, research notes, the demo script) come in English and Turkish (`*.tr.md`); the example reports under `docs/examples/lab` have a Turkish copy as `*.report.tr.txt`.
 

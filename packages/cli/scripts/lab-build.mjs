@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { Account, Keypair, Operation, TransactionBuilder, xdr } from "@stellar/stellar-base";
+import { Account, Keypair, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk/base";
 
 const NETWORK = "testnet";
 const PASS = "Test SDF Network ; September 2015";

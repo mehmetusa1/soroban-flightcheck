@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Keypair, TransactionBuilder } from "@stellar/stellar-base";
+import { Account, Address, Keypair, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk/base";
 import { analyze, decodeTransaction } from "../src/index.ts";
 import { createLedgerSigner, createSimulatedSigner, fakeStr, signIfSafe } from "../src/signer.ts";
 import { makeCast, scenarioCleanSwap, scenarioHiddenDrainer } from "../src/fixtures.ts";
@@ -83,4 +83,28 @@ test("kaynak hesap = imzalayan ve yetki aynı hesapta ise uyarı yoktur", async 
   const own = { ...makeCast(), user: kp.publicKey() };
   const r = await createSimulatedSigner(kp).sign(scenarioCleanSwap(own));
   assert.deepEqual(r.warnings, []);
+});
+
+test("Protokol 27 yetki türleri imzalayıcıda tanınır: delegeli girdi ayrıca uyarılır, tanınmayan tür uyarılmaya devam eder", async () => {
+  const kp = Keypair.random();
+  const src = TransactionBuilder.fromXDR(scenarioCleanSwap(c), PASS) as unknown as { operations: { auth: xdr.SorobanAuthorizationEntry[] }[] };
+  const e0 = src.operations[0]!.auth[0]!;
+  const withCreds = (credentials: xdr.SorobanCredentials) => {
+    const entry = new xdr.SorobanAuthorizationEntry({ credentials, rootInvocation: e0.rootInvocation() });
+    const op = Operation.invokeContractFunction({ contract: c.router, function: "swap", args: [], auth: [entry] });
+    return new TransactionBuilder(new Account(kp.publicKey(), "1"), { fee: "100", networkPassphrase: PASS }).addOperation(op).setTimeout(0).build().toEnvelope().toXDR("base64");
+  };
+  const ac = e0.credentials().address();
+  const deleg = new xdr.SorobanDelegateSignature({ address: new Address(c.pool).toScAddress(), signature: xdr.ScVal.scvVoid(), nestedDelegates: [] });
+  const sign = (x: string) => createSimulatedSigner(kp).sign(x);
+
+  const v2 = await sign(withCreds(xdr.SorobanCredentials.sorobanCredentialsAddressV2(ac)));
+  assert.ok(v2.warnings.some((w) => w.startsWith("Yetki girdisi") && w.includes("adresine ait")));
+  assert.ok(!v2.warnings.some((w) => w.includes("tanınmıyor")));
+
+  const dl = await sign(withCreds(xdr.SorobanCredentials.sorobanCredentialsAddressWithDelegates(
+    new xdr.SorobanAddressCredentialsWithDelegates({ addressCredentials: ac, delegates: [deleg] }),
+  )));
+  assert.ok(dl.warnings.some((w) => w.includes("delege imzalarına dayanıyor")));
+  assert.ok(!dl.warnings.some((w) => w.includes("tanınmıyor")));
 });

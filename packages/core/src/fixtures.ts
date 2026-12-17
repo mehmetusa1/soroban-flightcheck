@@ -1,6 +1,6 @@
 // Attack Lab için örnek işlemler (imzasız XDR). Anahtarlar rastgele üretilir ve hiçbir ağda
 // fonlanmaz; adresler/hash'ler gerçek varlık değildir. DEMO / TESTNET ONLY.
-import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-base";
+import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
 import { NETWORKS } from "./index.ts";
 
 const I128_MAX = (1n << 127n) - 1n;

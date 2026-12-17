@@ -1,6 +1,6 @@
 // @flightcheck/core: Soroban işlem + yetki ağacı (SorobanAuthorizationEntry) çözücü ve risk motoru.
 // DEMO / TESTNET ONLY. Ağ erişimi yok; yalnızca verilen XDR'ı çözümler.
-import { Address, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-base";
+import { Address, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk/base";
 
 /** Hata iletisi Türkçe kalır (geriye uyum); `en` alanı İngilizce karşılığını taşır. CLI dile göre seçer. */
 export class LocalizedError extends Error {
@@ -40,15 +40,24 @@ export interface Invocation {
   subs: Invocation[];
 }
 
+/** Protokol 27 (CAP-0071) delege imzası: bir kontrat hesabının yetkisini başka adreslere bağlayan ağaç düğümü. */
+export interface DelegateInfo {
+  address: string;
+  signature: { type: string; bytes?: number };
+  nested: DelegateInfo[];
+}
+
 export interface AuthEntry {
   /** "unknown": bu sürümün tanımadığı kimlik türü; kaynak hesap gibi GÖSTERİLMEZ, REVIEW verir. */
   credential: "source_account" | "address" | "unknown";
-  /** credential "unknown" ise XDR'daki tür adı. */
+  /** XDR'daki kimlik türü adı: "unknown" için tanınmayan tür, Protokol 27 için "sorobanCredentialsAddressV2" / "sorobanCredentialsAddressWithDelegates". Klasik adres türünde boş. */
   credentialType?: string;
   address?: string;
   expirationLedger?: number;
   /** İmza alanının türü ve (bayt ise) uzunluğu; henüz imzalanmamışsa "scvVoid". */
   signature?: { type: string; bytes?: number };
+  /** Yalnızca ADDRESS_WITH_DELEGATES: delege imza ağacı. */
+  delegates?: DelegateInfo[];
   root: Invocation;
 }
 
@@ -109,21 +118,40 @@ function walkInvocation(inv: xdr.SorobanAuthorizedInvocation, depth: number, par
   };
 }
 
+function sigInfo(sig: xdr.ScVal): { type: string; bytes?: number } {
+  const type = sig.switch().name;
+  return { type, bytes: type === "scvBytes" ? sig.bytes().length : undefined };
+}
+
+function walkDelegates(d: xdr.SorobanDelegateSignature): DelegateInfo {
+  return {
+    address: Address.fromScAddress(d.address()).toString(),
+    signature: sigInfo(d.signature()),
+    nested: d.nestedDelegates().map(walkDelegates),
+  };
+}
+
+function addressEntry(a: xdr.SorobanAddressCredentials, root: Invocation, extra: Partial<AuthEntry> = {}): AuthEntry {
+  return {
+    credential: "address",
+    address: Address.fromScAddress(a.address()).toString(),
+    expirationLedger: a.signatureExpirationLedger(),
+    signature: sigInfo(a.signature()),
+    ...extra,
+    root,
+  };
+}
+
 function decodeAuth(e: xdr.SorobanAuthorizationEntry): AuthEntry {
   const cred = e.credentials();
   const root = walkInvocation(e.rootInvocation(), 0, "");
   const credType = cred.switch().name;
-  if (credType === "sorobanCredentialsAddress") {
-    const a = cred.address();
-    const sig = a.signature();
-    const type = sig.switch().name;
-    return {
-      credential: "address",
-      address: Address.fromScAddress(a.address()).toString(),
-      expirationLedger: a.signatureExpirationLedger(),
-      signature: { type, bytes: type === "scvBytes" ? sig.bytes().length : undefined },
-      root,
-    };
+  if (credType === "sorobanCredentialsAddress") return addressEntry(cred.address(), root);
+  // Protokol 27: V2 aynı anlamdadır (imza yükü adrese bağlanır); adres yetkisi olarak gösterilir, tür adı korunur.
+  if (credType === "sorobanCredentialsAddressV2") return addressEntry(cred.addressV2(), root, { credentialType: credType });
+  if (credType === "sorobanCredentialsAddressWithDelegates") {
+    const w = cred.addressWithDelegates();
+    return addressEntry(w.addressCredentials(), root, { credentialType: credType, delegates: w.delegates().map(walkDelegates) });
   }
   // Yalnızca açıkça tanınan tür "kaynak hesap" sayılır; diğer her şey "unknown" (sessiz yanlış etiket yok).
   if (credType === "sorobanCredentialsSourceAccount") return { credential: "source_account", root };
@@ -131,23 +159,18 @@ function decodeAuth(e: xdr.SorobanAuthorizationEntry): AuthEntry {
 }
 
 /**
- * stellar-base'in tanımadığı bir XDR türü (ör. yeni protokolün eklediği yetki kimlik türü) işlemin hiç çözülememesine yol açar.
+ * Kütüphanenin tanımadığı bir XDR türü (ör. gelecekteki bir protokolün eklediği yetki kimlik türü) işlemin hiç çözülememesine yol açar.
  * Bu ham hatayı, ne olduğunu ve ne yapılacağını söyleyen bir iletiye çevirir. İşlem YİNE de çözülmez/imzalanmaz.
+ * (Protokol 27'nin ADDRESS_V2 ve ADDRESS_WITH_DELEGATES türleri artık tanınır ve çözülür.)
  */
-/** Protokol 27 (CAP-0071) ile gelen, bu sürümün henüz çözemediği yetki kimlik türleri. */
-const KNOWN_FUTURE_TYPES: Record<string, string> = {
-  "SorobanCredentialsType:2": "ADDRESS_V2, CAP-0071",
-  "SorobanCredentialsType:3": "ADDRESS_WITH_DELEGATES, CAP-0071",
-};
 
 function explainXdrError(e: unknown): never {
   const m = e instanceof Error ? /^XDR Read Error: unknown (\w+) member for value (-?\d+)/.exec(e.message) : null;
   if (!m) throw e;
-  const known = KNOWN_FUTURE_TYPES[`${m[1]}:${m[2]}`];
-  const what = known ? `${m[1]} = ${m[2]} (${known})` : `${m[1]} = ${m[2]}`;
+  const what = `${m[1]} = ${m[2]}`;
   throw new LocalizedError(
-    `İşlemde bu sürümün tanımadığı bir tür var: ${what}. İşlem güvenle çözümlenemedi (bu, yeni bir protokol özelliği olabilir); İMZALAMA. FlightCheck'i ve @stellar/stellar-base'i güncelleyin.`,
-    `The transaction contains a type this version does not recognize: ${what}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-base.`,
+    `İşlemde bu sürümün tanımadığı bir tür var: ${what}. İşlem güvenle çözümlenemedi (bu, yeni bir protokol özelliği olabilir); İMZALAMA. FlightCheck'i ve @stellar/stellar-sdk'yı güncelleyin.`,
+    `The transaction contains a type this version does not recognize: ${what}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-sdk.`,
   );
 }
 
@@ -356,6 +379,46 @@ function judge(inv: Invocation, top: string, opts: AnalyzeOptions): Finding[] {
   return out;
 }
 
+// Delege ağacı için FlightCheck'in kendi eşiği (protokol sınırı değil): bundan derin ağaç elle incelenir.
+const MAX_DELEGATE_DEPTH = 3;
+
+function flattenDelegates(ds: DelegateInfo[], depth = 1): { address: string; depth: number }[] {
+  return ds.flatMap((d) => [{ address: d.address, depth }, ...flattenDelegates(d.nested, depth + 1)]);
+}
+
+/** Protokol 27 delege ağacı: kim adına kimin imzaladığını gösterir; tekrar eden adres (döngü) ve aşırı derinlik elle inceleme ister. */
+function delegateFindings(a: AuthEntry, lang: Lang | undefined): Finding[] {
+  const flat = flattenDelegates(a.delegates ?? []);
+  if (flat.length === 0) return [];
+  const out: Finding[] = [];
+  const list = flat.map((d) => short(d.address)).join(", ");
+  const deepest = Math.max(...flat.map((d) => d.depth));
+  out.push({
+    id: "delegated-auth", severity: "medium",
+    title: L(lang, "Yetki delege imzalarına bağlı", "Authorization relies on delegate signatures"),
+    detail: L(lang,
+      `${short(a.address ?? "?")} hesabının yetkisi ${flat.length} delege adrese dayanıyor (en derin seviye ${deepest}): ${list}. Kimin neyi imzaladığını doğrulayın.`,
+      `The authorization of ${short(a.address ?? "?")} relies on ${flat.length} delegate address(es) (deepest level ${deepest}): ${list}. Verify who signs what.`),
+    path: a.root.path,
+  });
+  const seen = new Set<string>(a.address ? [a.address] : []);
+  const repeated = new Set<string>();
+  for (const d of flat) { if (seen.has(d.address)) repeated.add(d.address); seen.add(d.address); }
+  if (repeated.size > 0 || deepest > MAX_DELEGATE_DEPTH) {
+    const why = [
+      repeated.size > 0 ? L(lang, `tekrar eden adres (${[...repeated].map(short).join(", ")})`, `repeated address (${[...repeated].map(short).join(", ")})`) : "",
+      deepest > MAX_DELEGATE_DEPTH ? L(lang, `derinlik ${deepest} > ${MAX_DELEGATE_DEPTH}`, `depth ${deepest} > ${MAX_DELEGATE_DEPTH}`) : "",
+    ].filter(Boolean).join("; ");
+    out.push({
+      id: "delegate-anomaly", severity: "high",
+      title: L(lang, "Olağandışı delege ağacı", "Unusual delegate tree"),
+      detail: L(lang, `Delege ağacı olağandışı: ${why}. İmzalamadan önce elle inceleyin.`, `The delegate tree is unusual: ${why}. Review it manually before signing.`),
+      path: a.root.path,
+    });
+  }
+  return out;
+}
+
 export interface Analysis {
   verdict: Verdict;
   findings: Finding[];
@@ -387,6 +450,7 @@ export function analyze(tx: DecodedTx, opts: AnalyzeOptions = {}): Analysis {
       });
     }
     for (const inv of flatten(a.root)) findings.push(...judge(inv, a.root.fn, opts));
+    findings.push(...delegateFindings(a, opts.lang));
     if (a.expirationLedger !== undefined && opts.latestLedger !== undefined && a.expirationLedger - opts.latestLedger > 2 * DAY_IN_LEDGERS) {
       findings.push({
         id: "long-lived-auth", severity: "medium",
@@ -453,7 +517,8 @@ export function renderReport(tx: DecodedTx, result: Analysis, lang?: Lang): stri
   const unknownWho = (a: AuthEntry) => L(lang, `tanınmayan tür (${a.credentialType ?? "?"})`, `unrecognized type (${a.credentialType ?? "?"})`);
   tx.auth.forEach((a, i) => {
     const until = a.expirationLedger ? L(lang, ` (ledger ${a.expirationLedger}'e kadar)`, ` (until ledger ${a.expirationLedger})`) : "";
-    lines.push(`${L(lang, `Yetki #${i + 1}     : `, `Auth #${i + 1}       : `)}${a.credential === "address" ? short(a.address!) : a.credential === "unknown" ? unknownWho(a) : own}${until}`);
+    const tag = a.credentialType === "sorobanCredentialsAddressV2" ? " [V2]" : a.delegates?.length ? L(lang, ` [+${flattenDelegates(a.delegates).length} delege]`, ` [+${flattenDelegates(a.delegates).length} delegate(s)]`) : "";
+    lines.push(`${L(lang, `Yetki #${i + 1}     : `, `Auth #${i + 1}       : `)}${a.credential === "address" ? short(a.address!) + tag : a.credential === "unknown" ? unknownWho(a) : own}${until}`);
     lines.push(renderTree(a.root, "   "));
   });
   lines.push("");

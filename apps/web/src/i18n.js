@@ -36,7 +36,7 @@ export const STRINGS = {
     acceptRisk: "Riski anlıyorum (yalnızca İNCELE kararında geçerli)",
     signBtn: "Cihazda imzala",
     signedLabel: "İmzalı işlem (XDR)",
-    footer: "FlightCheck bir demodur; yalnızca Stellar Testnet için. Güvenlik tavsiyesi değildir. · stellar-base (Apache-2.0) · MIT lisanslı",
+    footer: "FlightCheck bir demodur; yalnızca Stellar Testnet için. Güvenlik tavsiyesi değildir. · stellar-sdk (Apache-2.0) · MIT lisanslı",
 
     verdictBlock: "İMZALAMA",
     verdictBlockSub: "Gizli/tehlikeli bir yetki ya da etki bulundu.",
@@ -110,7 +110,7 @@ export const STRINGS = {
     acceptRisk: "I understand the risk (applies to REVIEW verdicts only)",
     signBtn: "Sign on device",
     signedLabel: "Signed transaction (XDR)",
-    footer: "FlightCheck is a demo, for Stellar Testnet only. Not security advice. · stellar-base (Apache-2.0) · MIT licensed",
+    footer: "FlightCheck is a demo, for Stellar Testnet only. Not security advice. · stellar-sdk (Apache-2.0) · MIT licensed",
 
     verdictBlock: "DO NOT SIGN",
     verdictBlockSub: "A hidden or dangerous authorization or effect was found.",
@@ -155,7 +155,7 @@ export const STRINGS = {
 };
 
 // Çekirdek (core/signer) Türkçe sabit hata ve uyarı iletileri üretir; İngilizce arayüzde eşleştirip çeviririz.
-// Eşleşmeyen iletiler (ör. stellar-base'in İngilizce hataları) olduğu gibi gösterilir.
+// Eşleşmeyen iletiler (ör. Stellar kütüphanesinin İngilizce hataları) olduğu gibi gösterilir.
 const MESSAGE_MAP = [
   [/^İşlemde invokeHostFunction işlemi yok/, () => "The transaction has no invokeHostFunction operation (this tool only decodes Soroban transactions)."],
   [/^Fee-bump işlemleri bu demoda imzalanmaz\.?$/, () => "Fee-bump transactions are not signed in this demo."],
@@ -164,7 +164,8 @@ const MESSAGE_MAP = [
   [/^Ledger Stellar uygulamasında 'hash signing' kapalı/, () => "'Hash signing' is off in the Ledger Stellar app. Turn it on in the app settings for Soroban transactions."],
   [/^İşlem BLOCK kararı aldı/, () => "The transaction got a BLOCK verdict; it cannot be signed."],
   [/^İşlem incelenmeli \(REVIEW\)/, () => "The transaction needs review (REVIEW); confirm that you accept the risk."],
-  [/^İşlemde bu sürümün tanımadığı bir tür var: (\w+) = (-?\d+)(?: \(([^)]*)\))?\./, (m) => `The transaction contains a type this version does not recognize: ${m[1]} = ${m[2]}${m[3] ? ` (${m[3]})` : ""}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-base.`],
+  [/^İşlemde bu sürümün tanımadığı bir tür var: (\w+) = (-?\d+)(?: \(([^)]*)\))?\./, (m) => `The transaction contains a type this version does not recognize: ${m[1]} = ${m[2]}${m[3] ? ` (${m[3]})` : ""}. It could not be decoded safely (this may be a new protocol feature); DO NOT SIGN. Update FlightCheck and @stellar/stellar-sdk.`],
+  [/^Yetki girdisi delege imzalarına dayanıyor/, () => "The authorization entry relies on delegate signatures; who signs what must be verified separately (this demo does not produce delegate signatures)."],
   [/^Yetki girdisinin kimlik türü \((\w+)\) tanınmıyor/, (m) => `The authorization entry's credential type (${m[1]}) is not recognized; who authorizes could not be verified.`],
   [/^Ağ "(.+)" desteklenmiyor/, (m) => `Network "${m[1]}" is not supported (testnet and local only). This demo does not support mainnet.`],
 ];

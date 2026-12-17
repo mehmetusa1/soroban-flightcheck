@@ -8,7 +8,7 @@ await build({
   platform: "node",
   format: "esm",
   target: "node22",
-  external: ["@stellar/stellar-base"],
+  external: ["@stellar/stellar-sdk"],
   logLevel: "warning",
 });
 mkdirSync("dist", { recursive: true });

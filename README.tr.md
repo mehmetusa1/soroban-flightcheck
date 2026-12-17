@@ -22,6 +22,7 @@ Soroban için iki parçalı güvenlik aracı:
 - **Gerçek Ledger cihazıyla denenmedi.** İmza akışı simüle cihazla ve testlerle doğrulandı; WebHID kodu yazıldı ama fiziksel cihaz yok.
 - **Ölçümler yerel Soroban host'u ve testnet RPC'dir;** ana ağ ücretleri ölçülmedi. Ücret rakamı yalnızca RPC'den okunmalıdır.
 - **`restorePreamble` (arşivlenmiş kaydın geri yüklenmesi) henüz doğrulanmadı;** legacy kaydın TTL'i 2026-12-18'de dolunca denenecek.
+- **Protokol 27 yetki türleri çözülür, ama yalnızca sentetik işlemlerle denendi.** `ADDRESS_V2` normal adres yetkisi olarak gösterilir; `ADDRESS_WITH_DELEGATES` için delege ağacı listelenir, tekrar eden adres ya da 3 seviyeden derin ağaç REVIEW verir (bu eşik FlightCheck'in kendi eşiğidir, protokol sınırı değil). Test işlemleri kütüphanenin kendisiyle üretildi; bu türlerde gerçek bir ağ işlemi bulunmadı ve ana ağ etkinleşme tarihi doğrulanmadı. Kütüphanenin tanımadığı türler yine açık bir "imzalama" iletisiyle reddedilir. Çözümleme `@stellar/stellar-sdk` 16.4.1 (`/base`) ile yapılır.
 - npm paketi hazırlandı ama **yayınlanmadı**.
 - **Dil:** web sayfası, CLI çıktısı ve GitHub Action PR yorumu iki dillidir (varsayılan İngilizce; Türkçe için `--lang tr` / Action girdisi `lang: tr`). `docs/` altındaki uzun belgeler hem İngilizce hem Türkçe sunulur (Türkçeler `*.tr.md`); `docs/examples/lab` altındaki örnek raporların Türkçesi `*.report.tr.txt` dosyalarıdır.
 

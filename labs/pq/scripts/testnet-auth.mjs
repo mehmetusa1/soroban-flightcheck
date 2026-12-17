@@ -4,7 +4,7 @@
 // Kullanım: node scripts/testnet-auth.mjs --pq <C...> --ed <C...> --source <alias> [--fund true] [--send true] [--out dosya.json]
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
-import { Address, Networks, hash, xdr } from "@stellar/stellar-base";
+import { Address, Networks, hash, xdr } from "@stellar/stellar-sdk/base";
 
 const NETWORK = "testnet";
 const PASS = Networks.TESTNET;

@@ -6,7 +6,7 @@
 // Kullanım: node scripts/explain-fee.mjs [--auth ../../docs/examples/pq-testnet-auth.json]
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { xdr } from "@stellar/stellar-base";
+import { xdr } from "@stellar/stellar-sdk/base";
 
 const a = Object.fromEntries(process.argv.slice(2).reduce((acc, v, i, arr) => (v.startsWith("--") ? [...acc, [v.slice(2), arr[i + 1]]] : acc), []));
 const authPath = a.auth ?? "../../docs/examples/pq-testnet-auth.json";

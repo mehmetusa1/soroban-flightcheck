@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Account, Address, Operation, TransactionBuilder, xdr } from "@stellar/stellar-base";
+import { Account, Address, Operation, TransactionBuilder, xdr } from "@stellar/stellar-sdk/base";
 import { analyze, decodeTransaction, LocalizedError, NETWORKS, passphraseFor, renderReport } from "../src/index.ts";
 import { makeCast, scenarioAdminHijack, scenarioCleanSwap, scenarioHiddenDrainer } from "../src/fixtures.ts";
 
@@ -200,22 +200,72 @@ function withCredentialType(envelopeXdr: string, value: number): string {
 }
 
 test("tanınmayan yetki kimlik türü sessizce kaynak hesap sayılmaz: anlaşılır hata verir", () => {
-  const bad = withCredentialType(scenarioHiddenDrainer(c), 2);
+  // 4: SDK 16.4.1'in tanımadığı bir değer (Protokol 27 türleri 2 ve 3 artık tanınır).
+  const bad = withCredentialType(scenarioHiddenDrainer(c), 4);
   assert.throws(
     () => decodeTransaction(bad),
-    (e: unknown) => e instanceof LocalizedError && /does not recognize/.test(e.en) && /SorobanCredentialsType/.test(e.en) && /DO NOT SIGN/.test(e.en),
+    (e: unknown) => e instanceof LocalizedError && /does not recognize/.test(e.en) && /SorobanCredentialsType = 4/.test(e.en) && /DO NOT SIGN/.test(e.en) && /stellar-sdk/.test(e.en),
   );
 });
 
-test("Protokol 27 kimlik türleri (2 = ADDRESS_V2, 3 = ADDRESS_WITH_DELEGATES) adıyla anılır, çözümlenmez", () => {
-  for (const [v, name] of [[2, "ADDRESS_V2"], [3, "ADDRESS_WITH_DELEGATES"]] as const) {
-    assert.throws(
-      () => decodeTransaction(withCredentialType(scenarioHiddenDrainer(c), v)),
-      (e: unknown) => e instanceof LocalizedError && e.en.includes(`= ${v} (${name}, CAP-0071)`) && e.message.includes(name) && /DO NOT SIGN/.test(e.en),
-    );
-  }
-  // 4 henüz tanımlı olmayan bir değer: adsız kalır
-  assert.throws(() => decodeTransaction(withCredentialType(scenarioHiddenDrainer(c), 4)), (e: unknown) => e instanceof LocalizedError && /= 4\./.test(e.en));
+test("Protokol 27 ADDRESS_V2: çözülür, normal adres yetkisi olarak etiketlenir, karar klasik türle aynıdır", () => {
+  const v1 = decodeTransaction(scenarioHiddenDrainer(c));
+  const v2 = decodeTransaction(withCredentialType(scenarioHiddenDrainer(c), 2));
+  assert.equal(v2.auth[0]!.credential, "address");
+  assert.equal(v2.auth[0]!.credentialType, "sorobanCredentialsAddressV2");
+  assert.equal(v2.auth[0]!.address, v1.auth[0]!.address);
+  assert.equal(v2.auth[0]!.expirationLedger, v1.auth[0]!.expirationLedger);
+  assert.notEqual(v2.txHash, v1.txHash); // farklı XDR, farklı karma: karma uydurulmaz, gerçek XDR'dan hesaplanır
+  const a1 = analyze(v1), a2 = analyze(v2);
+  assert.equal(a2.verdict, a1.verdict);
+  assert.deepEqual(a2.findings.map((f) => f.id), a1.findings.map((f) => f.id));
+  assert.ok(!a2.findings.some((f) => f.id === "unknown-credential"));
+  assert.match(renderReport(v2, a2, "en"), /\[V2\]/);
+});
+
+/** Hidden-drainer işlemindeki yetki girdisini ADDRESS_WITH_DELEGATES'e çevirip yeni işlem üretir. */
+function withDelegates(base: string, delegates: xdr.SorobanDelegateSignature[]): string {
+  const env = TransactionBuilder.fromXDR(base, NETWORKS.testnet) as unknown as { operations: { auth: xdr.SorobanAuthorizationEntry[] }[] };
+  const entry0 = env.operations[0]!.auth[0]!;
+  const entry = new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddressWithDelegates(
+      new xdr.SorobanAddressCredentialsWithDelegates({ addressCredentials: entry0.credentials().address(), delegates }),
+    ),
+    rootInvocation: entry0.rootInvocation(),
+  });
+  const op = Operation.invokeContractFunction({ contract: c.router, function: "swap", args: [], auth: [entry] });
+  const tx = new TransactionBuilder(new Account(c.user, "1"), { fee: "100", networkPassphrase: NETWORKS.testnet }).addOperation(op).setTimeout(0).build();
+  return tx.toEnvelope().toXDR("base64");
+}
+const delegate = (addr: string, nested: xdr.SorobanDelegateSignature[] = []) =>
+  new xdr.SorobanDelegateSignature({ address: new Address(addr).toScAddress(), signature: xdr.ScVal.scvVoid(), nestedDelegates: nested });
+
+test("Protokol 27 ADDRESS_WITH_DELEGATES: delege ağacı çözülür ve gösterilir; sade ağaç kararı bozmaz", () => {
+  const tx = decodeTransaction(withDelegates(scenarioCleanSwap(c), [delegate(c.usdc), delegate(c.pool)]));
+  const a = tx.auth[0]!;
+  assert.equal(a.credential, "address");
+  assert.equal(a.credentialType, "sorobanCredentialsAddressWithDelegates");
+  assert.deepEqual(a.delegates!.map((d) => d.address), [c.usdc, c.pool]);
+  const r = analyze(tx, { expectedRecipients: [c.pool], lang: "en" });
+  const f = r.findings.find((x) => x.id === "delegated-auth")!;
+  assert.equal(f.severity, "medium");
+  assert.match(f.detail, /2 delegate address/);
+  assert.ok(!r.findings.some((x) => x.id === "delegate-anomaly"));
+  assert.equal(r.verdict, "ok"); // yalnızca bilgilendirir
+  assert.match(renderReport(tx, r, "en"), /\[\+2 delegate\(s\)\]/);
+});
+
+test("Protokol 27 delege ağacında tekrar eden adres veya aşırı derinlik REVIEW verir", () => {
+  const dup = decodeTransaction(withDelegates(scenarioCleanSwap(c), [delegate(c.usdc), delegate(c.pool, [delegate(c.usdc)])]));
+  const rd = analyze(dup, { expectedRecipients: [c.pool] });
+  assert.equal(rd.verdict, "review");
+  assert.ok(rd.findings.some((x) => x.id === "delegate-anomaly" && x.severity === "high"));
+  const self = decodeTransaction(withDelegates(scenarioCleanSwap(c), [delegate(c.user)]));
+  assert.equal(analyze(self, { expectedRecipients: [c.pool] }).verdict, "review"); // yetki sahibi kendi delegesi
+  const deep = decodeTransaction(withDelegates(scenarioCleanSwap(c), [delegate(c.usdc, [delegate(c.pool, [delegate(c.vault, [delegate(c.airdrop)])])])]));
+  const rp = analyze(deep, { expectedRecipients: [c.pool], lang: "en" });
+  assert.equal(rp.verdict, "review");
+  assert.match(rp.findings.find((x) => x.id === "delegate-anomaly")!.detail, /depth 4 > 3/);
 });
 
 test("kaynak hesap kimlik türü ve adres kimlik türü doğru etiketlenir", () => {
