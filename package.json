@@ -10,5 +10,10 @@
   ],
   "scripts": {
     "check:secrets": "node scripts/check-secrets.mjs"
+  },
+  "overrides": {
+    "@ledgerhq/devices": {
+      "semver": "^7.8.6"
+    }
   }
 }
