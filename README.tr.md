@@ -21,7 +21,7 @@ Soroban için iki parçalı güvenlik aracı:
 
 - **Gerçek Ledger cihazıyla denenmedi.** İmza akışı simüle cihazla ve testlerle doğrulandı; WebHID kodu yazıldı ama fiziksel cihaz yok.
 - **Ölçümler yerel Soroban host'u ve testnet RPC'dir;** ana ağ ücretleri ölçülmedi. Ücret rakamı yalnızca RPC'den okunmalıdır.
-- **`restorePreamble` (arşivlenmiş kaydın geri yüklenmesi) henüz doğrulanmadı;** legacy kaydın TTL'i 2026-12-18'de dolunca denenecek.
+- **Arşivlenmiş kayıt testnet'te yalnızca simülasyonla denendi (2026-12-22, protokol 30).** `extend_ttl` çağrılmayan kayıt 7 gün sonra arşivlendi. `restorePreamble` bekliyorduk; RPC bunun yerine kaydı aynı işlem içinde otomatik geri yüklenecek diye işaretledi (`archived_soroban_entries`) ve bakiye hâlâ okunabiliyordu. Aynı `deposit_legacy` çağrısının simülasyondaki en düşük kaynak ücreti 166.340 stroop, kaydı canlı olan hesapta ise 8.328 stroop çıktı (yaklaşık 20 kat). `withdraw` yaklaşık 82 kat çıktı, ama buna TTL'in 30 güne uzatılması da dahil. Geri yükleyen gerçek bir işlem gönderilmedi; imza öncesi kontrol de arşivlenmiş kayıtlar için henüz uyarı vermiyor.
 - **Protokol 27 yetki türleri çözülür, ama yalnızca sentetik işlemlerle denendi.** `ADDRESS_V2` normal adres yetkisi olarak gösterilir; `ADDRESS_WITH_DELEGATES` için delege ağacı listelenir, tekrar eden adres ya da 3 seviyeden derin ağaç REVIEW verir (bu eşik FlightCheck'in kendi eşiğidir, protokol sınırı değil). Test işlemleri kütüphanenin kendisiyle üretildi; bu türlerde gerçek bir ağ işlemi bulunmadı ve ana ağ etkinleşme tarihi doğrulanmadı. Kütüphanenin tanımadığı türler yine açık bir "imzalama" iletisiyle reddedilir. Çözümleme `@stellar/stellar-sdk` 16.4.1 (`/base`) ile yapılır.
 - npm paketi hazırlandı ama **yayınlanmadı**.
 - **Dil:** web sayfası, CLI çıktısı ve GitHub Action PR yorumu iki dillidir (varsayılan İngilizce; Türkçe için `--lang tr` / Action girdisi `lang: tr`). `docs/` altındaki uzun belgeler hem İngilizce hem Türkçe sunulur (Türkçeler `*.tr.md`); `docs/examples/lab` altındaki örnek raporların Türkçesi `*.report.tr.txt` dosyalarıdır.
@@ -38,7 +38,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 | 4 | TTL zaman atlama testi (`flightcheck-bench ttl`, `docs/examples/ttl-time-travel-demo-lab.json`) | ✅ |
 | 5a | snapshot / diff / eşik CLI (`packages/cli`, `docs/examples/pr-diff-example.tr.md`) | ✅ |
 | 5b | GitHub Action + PR yorumu (`action.yml`): **GitHub'da gerçek PR üzerinde çalıştırıldı** (özel test deposu): tablo yorumu düştü, `deposit` +%55,1 ile eşiği aştı ve kontrol başarısız oldu, yeniden çalışınca yorum çoğalmadı | ✅ |
-| 5c | Testnet RPC çapraz kontrol (`docs/examples/testnet-crosscheck.json`): TTL ve CPU doğrulandı; `restorePreamble` doğrulaması **2026-12-18 sonrası** (legacy kaydın 7 günlük TTL’i dolunca) | 🟡 |
+| 5c | Testnet RPC çapraz kontrol (`docs/examples/testnet-crosscheck.json`): TTL ve CPU doğrulandı; arşivlenmiş kayıt otomatik geri yükleniyor, `restorePreamble` dönmüyor (simülasyon, 2026-12-22) | ✅ |
 | 6a | `@flightcheck/core`: XDR + yetki ağacı çözücü, risk motoru, `flightcheck decode` (9 test; yalnızca sentetik örnek işlemlerle denendi) | ✅ |
 | 6b | Gerçek testnet simülasyonuyla doğrulama + Attack Lab kontratları (`contracts/attack-lab`, `docs/examples/lab`, 12 core testi) | ✅ |
 | 6c | Web arayüzü (`apps/web`: derle `node build.mjs`, sun `node serve.mjs`; gerçek tarayıcıda denendi, ağ erişimi CSP ile kapalı, cihaz karması karşılaştırma alanı) | ✅ |

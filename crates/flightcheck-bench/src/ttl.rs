@@ -9,7 +9,9 @@
 //! Çözüm: her eylemden hemen sonra `live_until = sequence + get_ttl` kaydedilir
 //! ve zaman atlayınca, entry'ye DOKUNMADAN önce `sequence` ile karşılaştırılır.
 //! Kesin doğrulama katmanı ağ tarafındadır: arşivlenmiş entry için RPC
-//! `simulateTransaction` yanıtı `restorePreamble` döndürür (Adım 5/testnet).
+//! `simulateTransaction` kaydı `archived_soroban_entries` içinde işaretler (işlem içinde
+//! otomatik geri yükleme; testnet protokol 30'da gözlendi). `restorePreamble` ise ayrı bir
+//! geri yükleme işlemi gerektiğinde döner; denememizde dönmedi.
 
 use demo_lab::{DataKey, DAY_IN_LEDGERS};
 use serde::Serialize;
@@ -202,7 +204,7 @@ pub fn run_ttl_time_travel(register: impl Fn(&Env) -> Address, warn_days: u32, n
         warn_days,
         ledgers_per_day_assumed: DAY_IN_LEDGERS,
         network_ttl: net,
-        note: "Yerel test ortami suresi dolan entry'yi sessizce canlandirir; durum, kaydedilen live_until ile hesaplanir. Kesin dogrulama: RPC simulateTransaction restorePreamble.",
+        note: "Yerel test ortami suresi dolan entry'yi sessizce canlandirir; durum, kaydedilen live_until ile hesaplanir. Kesin dogrulama: RPC simulateTransaction (archived_soroban_entries veya restorePreamble).",
         scenarios,
     }
 }

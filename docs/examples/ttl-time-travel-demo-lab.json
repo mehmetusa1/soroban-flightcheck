@@ -6,7 +6,7 @@
     "min_persistent_ttl": 120960,
     "max_entry_ttl": 3110400
   },
-  "note": "Yerel test ortami suresi dolan entry'yi sessizce canlandirir; durum, kaydedilen live_until ile hesaplanir. Kesin dogrulama: RPC simulateTransaction restorePreamble.",
+  "note": "Yerel test ortami suresi dolan entry'yi sessizce canlandirir; durum, kaydedilen live_until ile hesaplanir. Kesin dogrulama: RPC simulateTransaction (archived_soroban_entries veya restorePreamble).",
   "scenarios": [
     {
       "scenario": "legacy_no_maintenance",
