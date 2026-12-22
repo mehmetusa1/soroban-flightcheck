@@ -27,6 +27,20 @@ A two-part security tool for Soroban:
 - The npm package is prepared but **not published**.
 - **Language:** the web page, the CLI output and the PR comment from the GitHub Action are bilingual (English by default; `--lang tr` / the Action input `lang: tr` for Turkish). The longer documents under `docs/` (reports, research notes, the demo script) come in English and Turkish (`*.tr.md`); the example reports under `docs/examples/lab` have a Turkish copy as `*.report.tr.txt`.
 
+## Impact table, intent check and receipt (unreleased, branch work)
+
+`decode` and the web page now also answer: what leaves your account, what comes in, which permission you give away, which record changes.
+
+```
+flightcheck decode --xdr @tx.xdr --simulation sim.json --intent intent.json --receipt receipt.html
+```
+
+- **Two sources, never added together:** call arguments (SEP-41 function names) and the simulation's `stateChanges`. Without a simulation the summary says PARTIAL.
+- **Amounts are raw units.** Give `--decimals CONTRACT=7` to format a token. Only classic balances from the simulation are shown with their fixed 7 decimals.
+- **Intent check, offline:** `{"contract":"C…","fn":"swap","recipients":["G…"],"maxAmount":"100","token":"C…"}`. Any call, permission, recipient, token or total outside it is BLOCK. A broken or unknown intent is an error, never a pass.
+- **Receipt:** one HTML file, no script, no external resource, same input gives the same file.
+- **Limits:** rule based; does not audit contract code. A contract's own records (for example a "Balance" entry) are shown as records, not as tokens received. The simulation file is yours and is not verified to belong to the transaction. A token function with a different name or argument order is not recognized as a movement.
+
 ## Status
 
 | Step | Content | Status |

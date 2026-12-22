@@ -85,3 +85,5 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .lang button.ghost { margin: 0; padding: 6px 12px; font-size: .95rem; }
 .lang button[aria-pressed="true"] { background: var(--berry); color: var(--cream-hi); border-color: var(--berry); }
 header { position: relative; }
+h4 { margin: 10px 0 2px; font-size: .9rem; }
+.impact { margin: 0 0 4px; padding-left: 18px; font-size: .88rem; overflow-wrap: anywhere; }

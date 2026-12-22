@@ -27,6 +27,20 @@ Soroban için iki parçalı güvenlik aracı:
 - npm paketi hazırlandı ama **yayınlanmadı**.
 - **Dil:** web sayfası, CLI çıktısı ve GitHub Action PR yorumu iki dillidir (varsayılan İngilizce; Türkçe için `--lang tr` / Action girdisi `lang: tr`). `docs/` altındaki uzun belgeler hem İngilizce hem Türkçe sunulur (Türkçeler `*.tr.md`); `docs/examples/lab` altındaki örnek raporların Türkçesi `*.report.tr.txt` dosyalarıdır.
 
+## Etki tablosu, niyet kontrolü ve fiş (henüz yayınlanmadı, dal çalışması)
+
+`decode` ve web sayfası artık şunları da söyler: hesabından ne çıkıyor, ne giriyor, hangi yetkiyi veriyorsun, hangi kayıt değişiyor.
+
+```
+flightcheck decode --xdr @tx.xdr --simulation sim.json --intent intent.json --receipt fis.html --lang tr
+```
+
+- **İki kaynak, hiçbir zaman toplanmaz:** çağrı argümanları (SEP-41 fonksiyon adları) ve simülasyonun `stateChanges` alanı. Simülasyon yoksa özet KISMİ olarak etiketlenir.
+- **Tutarlar ham birimdir.** Bir tokenı biçimlemek için `--decimals KONTRAT=7` verin. Yalnızca simülasyondaki klasik bakiyeler sabit 7 ondalıkla gösterilir.
+- **Çevrimdışı niyet kontrolü:** `{"contract":"C…","fn":"swap","recipients":["G…"],"maxAmount":"100","token":"C…"}`. Bunun dışındaki her çağrı, yetki, alıcı, token ya da toplam BLOCK verir. Bozuk ya da tanınmayan niyet hata verir, asla "geçti" sayılmaz.
+- **Fiş:** tek HTML dosyası; betik ve dış kaynak yok; aynı girdi aynı dosyayı verir.
+- **Sınırlar:** kural tabanlıdır, kontrat kodunu denetlemez. Kontratın kendi kayıtları (örneğin "Balance") token girişi değil, kayıt olarak gösterilir. Simülasyon dosyası sizindir, bu işleme ait olduğu doğrulanmaz. Adı ya da argüman sırası farklı bir token fonksiyonu hareket olarak tanınmaz.
+
 ## Durum
 
 | Adım | İçerik | Durum |

@@ -2,6 +2,12 @@
 
 Demo / testnet only.
 
+## Unreleased
+
+- **New:** impact table (core, CLI, web), offline intent check (`--intent`), HTML receipt (`--receipt`, web download).
+- **New:** REVIEW when the simulation shows a classic balance leaving your account that no authorized call explains.
+- Web: a failed analysis now clears the previous result, so it can no longer be signed.
+
 ## 0.2.0
 
 - **New:** pre-sign note when a transaction restores an archived ledger entry, with the entry and the declared resource fee (core, CLI, web; Attack Lab example 4). It does not change the verdict.

@@ -33,6 +33,9 @@
       <label for="recipients" data-i18n="recLabel"></label>
       <input id="recipients" type="text" spellcheck="false" data-i18n-ph="recPh">
 
+      <label for="intent" data-i18n="intentLabel"></label>
+      <textarea id="intent" rows="3" spellcheck="false" placeholder='{"contract":"C…","fn":"deposit","recipients":["G…"],"maxAmount":"100"}'></textarea>
+
       <label class="inline"><input type="checkbox" id="pq"> <span data-i18n="pqLabel"></span></label>
 
       <button id="analyze" type="button" data-i18n="analyze"></button>
@@ -54,8 +57,12 @@
         <h3 data-i18n="treeH"></h3>
         <div id="tree"></div>
 
+        <h3 data-i18n="impactH"></h3>
+        <div id="impact"></div>
+
         <h3 data-i18n="findingsH"></h3>
         <ul id="findings" class="findings"></ul>
+        <button id="receipt" type="button" class="ghost" data-i18n="receiptBtn"></button>
 
         <h3 data-i18n="signH"></h3>
         <fieldset class="mode">

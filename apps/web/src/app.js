@@ -1,6 +1,6 @@
 // FlightCheck web arayüzü (TR/EN). Güvenlik: işlem içeriği (semboller, argümanlar) güvenilmezdir;
 // yalnızca textContent ile DOM'a yazılır, asla innerHTML kullanılmaz. Dil metinleri i18n.js'tedir.
-import { analyzeWithSimulation, decodeTransaction } from "./core.js";
+import { analyzeWithSimulation, decodeTransaction, impactNotes, impactSections, parseIntent, renderReceipt, summarizeImpact } from "./core.js";
 import { EXAMPLES } from "./examples.js";
 import { createLedgerSigner, createSimulatedSigner, signIfSafe } from "./signer.js";
 import { LANGS, STRINGS, pickInitialLang, translateMessage } from "./i18n.js";
@@ -94,6 +94,31 @@ function renderFindings(findings) {
   }
 }
 
+function renderImpact() {
+  const impact = summarizeImpact(current.tx, current.sim);
+  const box = $("impact");
+  box.replaceChildren();
+  const list = (cls, lines) => {
+    const ul = el("ul", cls);
+    lines.forEach((l) => ul.append(el("li", null, l)));
+    return ul;
+  };
+  for (const s of impactSections(impact, lang)) box.append(el("h4", null, s.title), list("impact", s.lines.length ? s.lines : [t("noneSeen")]));
+  box.append(list("impact muted", impactNotes(impact, lang)));
+}
+
+// Fiş tek dosya olarak indirilir; ağ isteği yoktur.
+function downloadReceipt() {
+  if (!current) return;
+  const html = renderReceipt(current.tx, current.result, summarizeImpact(current.tx, current.sim), lang);
+  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  const a = el("a");
+  a.href = url;
+  a.download = `flightcheck-${currentHash.slice(0, 8)}.html`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function renderResult() {
   const v = VERDICT[current.result.verdict];
   const box = $("verdict");
@@ -102,6 +127,7 @@ function renderResult() {
   text.append(el("strong", null, t(v.title)), el("span", null, t(v.sub)));
   box.replaceChildren(el("span", "icon", v.icon), text);
   renderTree(current.tx);
+  renderImpact();
   renderFindings(current.result.findings);
 }
 
@@ -135,7 +161,8 @@ function analyze() {
     const sim = simText ? JSON.parse(simText) : {};
     const rec = $("recipients").value.split(",").map((s) => s.trim()).filter(Boolean);
     const tx = decodeTransaction(xdr, "testnet");
-    const opts = { expectedRecipients: rec.length ? rec : undefined, pqReadiness: $("pq").checked };
+    const intentText = $("intent").value.trim();
+    const opts = { expectedRecipients: rec.length ? rec : undefined, pqReadiness: $("pq").checked, intent: intentText ? parseIntent(intentText) : undefined };
     const result = analyzeWithSimulation(tx, sim, { ...opts, lang });
 
     currentHash = tx.txHash;
@@ -152,7 +179,14 @@ function analyze() {
     updateSignState();
   } catch (e) {
     const raw = e instanceof Error ? e.message : String(e);
-    showError(() => `${t("errorPrefix")}: ${raw === "__xdr_empty__" ? t("xdrEmpty") : translateMessage(raw, lang)}`);
+    // Hata sonrası eski sonuç ekranda ya da imzalanabilir kalmasın.
+    current = null;
+    currentHash = "";
+    $("result").hidden = true;
+    $("empty").hidden = false;
+    updateSignState();
+    // core hataları iki dili de taşır (LocalizedError.text).
+    showError(() => `${t("errorPrefix")}: ${raw === "__xdr_empty__" ? t("xdrEmpty") : typeof e?.text === "function" ? e.text(lang) : translateMessage(raw, lang)}`);
   }
 }
 
@@ -165,12 +199,14 @@ const exButtons = EXAMPLES.map((e, i) => {
     $("xdr").value = e.xdr;
     $("sim").value = JSON.stringify(e.simulation);
     $("recipients").value = "";
+    $("intent").value = "";
     analyze();
   });
   ex.append(b);
   return [b, `ex${i + 1}`];
 });
 $("analyze").addEventListener("click", analyze);
+$("receipt").addEventListener("click", downloadReceipt);
 $("device-hash").addEventListener("input", checkDeviceHash);
 
 // ---------- Ledger / simüle cihaz ----------
