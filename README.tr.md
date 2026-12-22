@@ -27,7 +27,7 @@ Soroban için iki parçalı güvenlik aracı:
 - npm paketi hazırlandı ama **yayınlanmadı**.
 - **Dil:** web sayfası, CLI çıktısı ve GitHub Action PR yorumu iki dillidir (varsayılan İngilizce; Türkçe için `--lang tr` / Action girdisi `lang: tr`). `docs/` altındaki uzun belgeler hem İngilizce hem Türkçe sunulur (Türkçeler `*.tr.md`); `docs/examples/lab` altındaki örnek raporların Türkçesi `*.report.tr.txt` dosyalarıdır.
 
-## Etki tablosu, niyet kontrolü ve fiş (henüz yayınlanmadı, dal çalışması)
+## Etki tablosu, niyet kontrolü ve fiş (yol haritası, 2. ayak)
 
 `decode` ve web sayfası artık şunları da söyler: hesabından ne çıkıyor, ne giriyor, hangi yetkiyi veriyorsun, hangi kayıt değişiyor.
 

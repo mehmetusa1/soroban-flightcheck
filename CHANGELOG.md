@@ -2,7 +2,7 @@
 
 Demo / testnet only.
 
-## Unreleased
+## Unreleased (roadmap leg 2)
 
 - **New:** impact table (core, CLI, web), offline intent check (`--intent`), HTML receipt (`--receipt`, web download).
 - **New:** REVIEW when the simulation shows a classic balance leaving your account that no authorized call explains.

@@ -20,9 +20,9 @@ Everything is **testnet**; nothing is sent to any network and no data leaves the
 - **"Mainnet?"** No; the tool refuses mainnet.
 - **"Quantum?"** It is there as an information note (ML-DSA, CAP-0087); it does not affect the verdict.
 
-## Impact table and intent check (Phase 1, not released yet)
+## Impact table and intent check (roadmap leg 2)
 
-Not on the live site until the branch is merged and pushed.
+
 
 1. Web: run example **1 · Hidden drainer** and point at the **Impact table**: an UNLIMITED spending allowance, with its remaining lifetime.
 2. Run **3 · Clean transaction**, paste `{"contract":"CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM","fn":"swap"}` into **Declared intent** and analyze: DO NOT SIGN, because the transaction is not what was declared.

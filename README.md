@@ -27,7 +27,7 @@ A two-part security tool for Soroban:
 - The npm package is prepared but **not published**.
 - **Language:** the web page, the CLI output and the PR comment from the GitHub Action are bilingual (English by default; `--lang tr` / the Action input `lang: tr` for Turkish). The longer documents under `docs/` (reports, research notes, the demo script) come in English and Turkish (`*.tr.md`); the example reports under `docs/examples/lab` have a Turkish copy as `*.report.tr.txt`.
 
-## Impact table, intent check and receipt (unreleased, branch work)
+## Impact table, intent check and receipt (roadmap leg 2)
 
 `decode` and the web page now also answer: what leaves your account, what comes in, which permission you give away, which record changes.
 
