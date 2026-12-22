@@ -2,7 +2,8 @@
 // flightcheck snapshot --bench bench.json [--out flightcheck.snapshot.json]
 // flightcheck diff --base base.snapshot.json --head head.bench.json|head.snapshot.json
 //                  [--config flightcheck.toml] [--md out.md] [--network testnet]
-// flightcheck decode --xdr <base64|@file> [--network testnet|local] [--expected-recipient G...] [--simulation sim.json] [--fail-on block|review] [--pq true] [--json]
+// flightcheck decode --xdr <base64|@file> [--network testnet|local] [--expected-recipient G...] [--simulation sim.json] [--fail-on block|review] [--pq true] [--json true]
+//                   [--intent intent.json] [--decimals C...=7,C...=6] [--receipt out.html]
 // Her komutta: [--lang en|tr]  (varsayılan en; ortam değişkeni FLIGHTCHECK_LANG de olur)
 // Çıkış kodu: 0 = eşik aşılmadı, 1 = eşik aşıldı, 2 = kullanım hatası.
 // Exit code:  0 = no threshold exceeded, 1 = threshold exceeded, 2 = usage error.
@@ -12,7 +13,7 @@ import {
   thresholdsFromToml, DEFAULT_THRESHOLDS,
 } from "./lib.ts";
 import type { BenchReport, Lang, Snapshot } from "./lib.ts";
-import { analyzeWithSimulation, decodeTransaction, renderReport } from "@flightcheck/core";
+import { analyzeWithSimulation, decodeTransaction, formatImpact, parseIntent, renderReceipt, renderReport, summarizeImpact } from "@flightcheck/core";
 
 /** Dil: --lang, yoksa FLIGHTCHECK_LANG, yoksa "en". Geçersiz değer sessizce yutulmaz. */
 function detectLang(argv: string[]): Lang {
@@ -50,6 +51,16 @@ const need = (opts: Record<string, string>, k: string, tr: string, en: string): 
   return v;
 };
 
+/** "C...=7,C...=6": ondalık sayısı token başına verilir; tek bir sayı her tokena uygulanmaz. */
+function parseDecimals(raw: string | undefined): Record<string, number> {
+  if (raw === undefined) return {};
+  return Object.fromEntries(raw.split(",").map((pair) => {
+    const m = /^(C[A-Z2-7]{55})=(\d{1,2})$/.exec(pair.trim());
+    if (!m || Number(m[2]) > 38) throw new LocalizedError("--decimals KONTRAT=sayı biçiminde olmalı", "--decimals must look like CONTRACT=number");
+    return [m[1]!, Number(m[2])];
+  }));
+}
+
 function main(lang: Lang): number {
   const { cmd, opts } = parseArgs(process.argv.slice(2));
   const configPath = opts["config"] ?? "flightcheck.toml";
@@ -85,8 +96,11 @@ function main(lang: Lang): number {
       expectedRecipients: opts["expected-recipient"] ? opts["expected-recipient"].split(",") : undefined,
       pqReadiness: opts["pq"] === "true",
       lang,
+      intent: opts["intent"] ? parseIntent(readFileSync(opts["intent"], "utf8")) : undefined,
     });
-    console.log(opts["json"] === "true" ? JSON.stringify({ tx, ...result }, null, 2) : renderReport(tx, result, lang));
+    const impact = summarizeImpact(tx, sim, { decimals: parseDecimals(opts["decimals"]) });
+    if (opts["receipt"]) writeFileSync(opts["receipt"], renderReceipt(tx, result, impact, lang));
+    console.log(opts["json"] === "true" ? JSON.stringify({ tx, ...result, impact }, null, 2) : `${renderReport(tx, result, lang)}\n\n${formatImpact(impact, lang)}`);
     const failOn = opts["fail-on"] ?? "block";
     return result.verdict === "block" || (failOn === "review" && result.verdict === "review") ? 1 : 0;
   }

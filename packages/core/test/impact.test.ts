@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
 import {
-  analyzeWithSimulation, decodeTransaction, formatImpact, NETWORKS, parseIntent, summarizeImpact,
+  analyzeWithSimulation, decodeTransaction, formatImpact, NETWORKS, parseIntent, renderReceipt, summarizeImpact,
 } from "../src/index.ts";
 import type { DecodedTx, SimulationResult } from "../src/index.ts";
 
@@ -210,4 +210,31 @@ test("niyet: boş, bilinmeyen anahtarlı veya bozuk niyet geçmez, hata verir", 
     `{"contract":"${usdc}","fn":"transfer","maxAmount":-1}`, `{"contract":"${usdc}","fn":"transfer","maxAmount":1.5}`, `{"contract":"${usdc}","fn":"transfer","recipients":"${bob}"}`]) {
     assert.throws(() => parseIntent(bad), undefined, bad);
   }
+});
+
+// ---------- HTML fiş ----------
+
+const receipt = (t: DecodedTx, sim: SimulationResult = {}, lang: "tr" | "en" = "en") =>
+  renderReceipt(t, analyzeWithSimulation(t, sim, { lang }), summarizeImpact(t, sim), lang);
+
+test("fiş: karma, karar, etki ve bulgular; aynı girdiden aynı çıktı", () => {
+  const make = () => receipt(realTx("1-hidden-drainer"), realSim("1-hidden-drainer"));
+  const html = make();
+  assert.equal(html, make());
+  assert.ok(html.startsWith("<!doctype html>"));
+  assert.ok(html.includes(realTx("1-hidden-drainer").txHash));
+  assert.match(html, /BLOCK/);
+  assert.match(html, /UNLIMITED/);
+  assert.match(html, /Impact table/);
+});
+
+test("fiş: dış kaynak ve betik yok, kontratın seçtiği metin HTML olarak işlenmez", () => {
+  const evil = `<img src=x onerror="a('1')">&‮`;
+  const t = tx(swap([{ contract: usdc, fn: "set_admin", args: [nativeToScVal(evil, { type: "string" })] }]));
+  const html = receipt(t);
+  assert.ok(!html.includes("<img"));
+  assert.ok(!html.includes("‮"));
+  assert.match(html, /&lt;img src=x onerror=&quot;a\(&#39;1&#39;\)&quot;&gt;&amp;/);
+  assert.match(html, /default-src 'none'/);
+  assert.doesNotMatch(html, /<script|<link|https?:\/\//);
 });

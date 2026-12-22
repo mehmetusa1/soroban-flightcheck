@@ -1163,3 +1163,45 @@ function intentFindings(tx: DecodedTx, impact: Impact, intent: Intent, lang: Lan
   const seen = new Set<string>();
   return out.filter((f) => !seen.has(f.detail) && !!seen.add(f.detail));
 }
+
+// ---------- çevrimdışı HTML fiş ----------
+
+// Kontrol ve yön değiştirme karakterleri görünür kaçışa çevrilir (metni ters gösterme hilesi), sonra HTML kaçışı.
+const html = (s: string): string =>
+  s.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"))
+    .replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+/** Tek dosyalık fiş: betik ve dış kaynak yok, zaman damgası yok (aynı girdi → aynı çıktı). */
+export function renderReceipt(tx: DecodedTx, result: Analysis, impact: Impact, lang?: Lang): string {
+  const verdict = {
+    block: L(lang, "İMZALAMA (BLOCK)", "DO NOT SIGN (BLOCK)"),
+    review: L(lang, "İNCELE (REVIEW)", "REVIEW"),
+    ok: L(lang, "Gizli risk bulunmadı (OK)", "No hidden risk found (OK)"),
+  }[result.verdict];
+  const list = (items: string[]) => `<ul>${(items.length ? items : [L(lang, "(görülen yok)", "(none seen)")]).map((i) => `<li>${html(i)}</li>`).join("")}</ul>`;
+  const title = L(lang, "FlightCheck fişi", "FlightCheck receipt");
+  return [
+    "<!doctype html>",
+    `<html lang="${lang === "en" ? "en" : "tr"}">`,
+    "<head>",
+    '<meta charset="utf-8">',
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">`,
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${title}</title>`,
+    "<style>body{font:15px/1.5 system-ui,sans-serif;background:#f3e9d2;color:#3d1224;max-width:760px;margin:24px auto;padding:0 16px}h1,h2,h3{color:#a82a55;margin:20px 0 6px}code{word-break:break-all}li{overflow-wrap:anywhere}.v{border:3px solid #a82a55;background:#fbf5e6;padding:12px;font-weight:700}</style>",
+    "</head>",
+    "<body>",
+    `<h1>${title}</h1>`,
+    `<p>${L(lang, "Testnet/yerel demo. Güvenlik garantisi değildir.", "Testnet/local demo. Not a security guarantee.")}</p>`,
+    `<p class="v">${verdict}</p>`,
+    `<h2>${L(lang, "İşlem karması", "Transaction hash")}</h2><p><code>${html(tx.txHash)}</code></p>`,
+    `<h2>${L(lang, "Etki tablosu", "Impact table")}</h2>`,
+    ...impactSections(impact, lang).map((s) => `<h3>${html(s.title)}</h3>${list(s.lines)}`),
+    list(impactNotes(impact, lang)),
+    `<h2>${L(lang, "Bulgular", "Findings")}</h2>`,
+    list(result.findings.map((f) => `[${f.severity.toUpperCase()}] ${f.title}: ${f.detail}`)),
+    "</body>",
+    "</html>",
+    "",
+  ].join("\n");
+}

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -55,4 +55,38 @@ test("cli diff: İngilizce markdown, eşik aşımı çıkış kodu 1", () => {
   assert.equal(r.status, 1);
   assert.match(r.stdout, /Result: ❌/);
   assert.match(r.stdout, /Function \| CPU \(instructions\)/);
+});
+
+const labPath = (n: string) => new URL(`docs/examples/lab/${n}`, root).pathname.replace(/^\/([A-Za-z]:)/, "$1");
+const lab3 = ["decode", "--xdr", `@${labPath("3-clean.xdr")}`, "--simulation", labPath("3-clean.simulation.json")];
+
+test("cli decode: etki tablosu metinde ve --json çıktısında", () => {
+  const text = run(lab3);
+  assert.equal(text.status, 0, text.stderr);
+  assert.match(text.stdout, /Impact table/);
+  assert.match(text.stdout, /Balance\(/);
+  const json = JSON.parse(run([...lab3, "--json", "true"]).stdout);
+  assert.equal(json.impact.coverage, "args+simulation");
+});
+
+test("cli --intent: uyuşmayan niyet çıkış 1, bozuk niyet çıkış 2", () => {
+  const dir = mkdtempSync(join(tmpdir(), "fc-intent-"));
+  const file = (name: string, body: string) => { const p = join(dir, name); writeFileSync(p, body); return p; };
+  const wrong = run([...lab3, "--intent", file("w.json", JSON.stringify({ contract: "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM", fn: "swap" }))]);
+  assert.equal(wrong.status, 1, wrong.stderr);
+  assert.match(wrong.stdout, /Does not match the declared intent/);
+  const broken = run([...lab3, "--intent", file("b.json", "{}")]);
+  assert.equal(broken.status, 2);
+  assert.match(broken.stderr, /invalid intent/);
+});
+
+test("cli --decimals ve --receipt", () => {
+  const dir = mkdtempSync(join(tmpdir(), "fc-receipt-"));
+  const out = join(dir, "r.html");
+  const r = run([...lab3, "--receipt", out]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(readFileSync(out, "utf8"), /Impact table/);
+  const bad = run([...lab3, "--decimals", "7"]);
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /--decimals/);
 });
