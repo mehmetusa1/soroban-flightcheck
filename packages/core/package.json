@@ -10,7 +10,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test test/core.test.ts test/signer.test.ts"
+    "test": "node --test test/core.test.ts test/signer.test.ts test/impact.test.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "16.4.1"

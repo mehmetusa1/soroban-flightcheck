@@ -1,6 +1,6 @@
 // @flightcheck/core: Soroban işlem + yetki ağacı (SorobanAuthorizationEntry) çözücü ve risk motoru.
 // DEMO / TESTNET ONLY. Ağ erişimi yok; yalnızca verilen XDR'ı çözümler.
-import { Address, scValToNative, TransactionBuilder, xdr } from "@stellar/stellar-sdk/base";
+import { Address, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk/base";
 
 /** Hata iletisi Türkçe kalır (geriye uyum); `en` alanı İngilizce karşılığını taşır. CLI dile göre seçer. */
 export class LocalizedError extends Error {
@@ -178,8 +178,13 @@ function keyText(key: xdr.ScVal): string {
   const v = argToNative(key);
   const part = (x: unknown) => (typeof x === "string" && /^[GC][A-Z2-7]{55}$/.test(x) ? short(x) : JSON.stringify(x));
   const raw = Array.isArray(v) && typeof v[0] === "string" ? `${v[0]}(${v.slice(1).map(part).join(", ")})` : part(v);
+  return safeText(raw);
+}
+
+/** Kontratın ya da kullanıcının seçtiği metin: ASCII dışı her şey kaçışlanır, uzunsa kısaltılır. */
+export function safeText(raw: string, max = MAX_KEY_CHARS): string {
   const safe = raw.replace(/[^\x20-\x7e…]/g, (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"));
-  return safe.length > MAX_KEY_CHARS ? `${safe.slice(0, MAX_KEY_CHARS)}…` : safe;
+  return safe.length > max ? `${safe.slice(0, max)}…` : safe;
 }
 
 function archivedEntry(key: xdr.LedgerKey | undefined, index: number): ArchivedEntry {
@@ -287,6 +292,8 @@ export interface AnalyzeOptions {
   pqReadiness?: boolean;
   /** Bulgu başlık/ayrıntı dili (varsayılan "tr"). */
   lang?: Lang;
+  /** Beyan edilen niyet; verilirse işlemle uyuşmayan her şey BLOCK verir (analyzeWithSimulation). */
+  intent?: Intent;
 }
 
 // NIST FIPS 204 (ML-DSA) kodlanmış imza uzunlukları. Uzunluk bir PARMAK İZİDİR, kanıt değil.
@@ -700,9 +707,459 @@ export function analyzeSimulation(sim: SimulationResult, lang?: Lang): Finding[]
 /** Yetki ağacı + simülasyon bulgularını tek karara birleştirir. */
 export function analyzeWithSimulation(tx: DecodedTx, sim: SimulationResult, opts: AnalyzeOptions = {}): Analysis {
   const base = analyze(tx, opts);
-  const findings = [...base.findings, ...analyzeSimulation(sim, opts.lang)];
+  const impact = summarizeImpact(tx, sim);
+  const findings = [
+    ...base.findings,
+    ...analyzeSimulation(sim, opts.lang),
+    ...unexplainedOutflows(impact, opts.lang),
+    ...(opts.intent ? intentFindings(tx, impact, opts.intent, opts.lang) : []),
+  ];
   const rank: Record<Severity, number> = { critical: 0, high: 1, medium: 2, info: 3 };
   findings.sort((x, y) => rank[x.severity] - rank[y.severity]);
   const verdict: Verdict = findings.some((f) => f.severity === "critical") ? "block" : findings.some((f) => f.severity === "high") ? "review" : "ok";
   return { verdict, findings };
+}
+
+// ---------- etki özeti ----------
+// "Bu işlem sonunda hesabından ne çıkar, ne girer, hangi yetki verilir, hangi kayıt değişir?"
+// İki kaynak AYRI tutulur ve toplanmaz: "args" (yetki ağacındaki çağrı argümanları, SEP-41 adlarına göre)
+// ve "simulation" (kullanıcının verdiği stateChanges; bu işleme ait olduğu doğrulanmaz).
+
+export interface Movement {
+  direction: "out" | "in" | "other";
+  source: "args" | "simulation";
+  /** Etkilenen hesap ("out"/"in" ise sizin hesabınız). */
+  account: string;
+  counterparty: string | null;
+  /** Ham birim; okunamıyorsa null (tahmin edilmez). */
+  amount: string | null;
+  /** "args": token kontratı. */
+  contract?: string;
+  /** "simulation": klasik varlık kodu. */
+  asset?: string;
+  decimals?: number;
+  decimalsFrom?: "user" | "classic";
+  fn?: string;
+  path: string;
+}
+export interface Permission {
+  kind: "allowance" | "authorization" | "admin" | "upgrade" | "create";
+  account: string | null;
+  contract: string;
+  grantee: string | null;
+  amount: string | null;
+  unlimited: boolean;
+  expirationLedger?: number;
+  /** Simülasyonun latestLedger değerine göre kalan ledger. */
+  ledgersLeft?: number;
+  fn: string;
+  path: string;
+}
+export interface RecordChange {
+  kind: "code" | "admin" | "instance" | "data";
+  change: "created" | "updated" | "removed";
+  contract: string;
+  key?: string;
+  before?: string;
+  after?: string;
+}
+export interface Impact {
+  /** "args-only": simülasyon yok, özet KISMİ. */
+  coverage: "args+simulation" | "args-only";
+  yours: string[];
+  movements: Movement[];
+  permissions: Permission[];
+  records: RecordChange[];
+  /** Çözülemeyen simülasyon kaydı sayısı. */
+  unreadable: number;
+}
+export interface ImpactOptions {
+  /** Token kontratı → ondalık sayısı (kullanıcı beyanı). */
+  decimals?: Record<string, number>;
+}
+
+const isAddress = (v: unknown): v is string => typeof v === "string" && /^[GCM][A-Z2-7]{55,68}$/.test(v);
+const addressAt = (inv: Invocation, i: number): string | null => (isAddress(inv.args[i]) ? (inv.args[i] as string) : null);
+// BigInt("") 0 verir, "0x.." baytları sayı gibi okunur: yalnızca düz tam sayı kabul edilir.
+const amountAt = (inv: Invocation, i: number): string | null => {
+  const v = inv.args[i];
+  if (typeof v === "number") return Number.isSafeInteger(v) ? String(v) : null;
+  return typeof v === "string" && /^-?\d+$/.test(v) ? v : null;
+};
+
+// SEP-41 / SAC argüman sıraları: [kimden, kime, miktar] konumları.
+const MOVE_SHAPES: Record<string, { from?: number; to?: number; amount: number; args: number }> = {
+  transfer: { from: 0, to: 1, amount: 2, args: 3 },
+  transfer_from: { from: 1, to: 2, amount: 3, args: 4 },
+  burn: { from: 0, amount: 1, args: 2 },
+  burn_from: { from: 1, amount: 2, args: 3 },
+  clawback: { from: 0, amount: 1, args: 2 },
+  mint: { to: 0, amount: 1, args: 2 },
+};
+
+function movementOf(inv: Invocation, yours: Set<string>): Movement | undefined {
+  const shape = MOVE_SHAPES[inv.fn];
+  if (!shape || inv.args.length !== shape.args) return undefined;
+  const from = shape.from === undefined ? null : addressAt(inv, shape.from);
+  const to = shape.to === undefined ? null : addressAt(inv, shape.to);
+  if ((shape.from !== undefined && !from) || (shape.to !== undefined && !to)) return undefined;
+  const direction = from && yours.has(from) ? "out" : to && yours.has(to) ? "in" : "other";
+  return {
+    direction, source: "args",
+    account: direction === "in" ? to! : (from ?? to)!,
+    counterparty: direction === "in" ? from : from ? to : null,
+    amount: amountAt(inv, shape.amount), contract: inv.contract, fn: inv.fn, path: inv.path,
+  };
+}
+
+function permissionOf(inv: Invocation): Permission | undefined {
+  const p = (kind: Permission["kind"], account: string | null, grantee: string | null, amount: string | null = null): Permission =>
+    ({ kind, account, contract: inv.contract, grantee, amount, unlimited: false, fn: safeText(inv.fn), path: inv.path });
+  if (inv.fn === "approve") {
+    const amount = amountAt(inv, 2);
+    const expiration = typeof inv.args[3] === "number" ? inv.args[3] : undefined;
+    return {
+      ...p("allowance", addressAt(inv, 0), addressAt(inv, 1), amount),
+      unlimited: amount !== null && BigInt(amount) >= UNLIMITED_THRESHOLD,
+      ...(expiration === undefined ? {} : { expirationLedger: expiration }),
+    };
+  }
+  if (inv.fn === "set_authorized") return p("authorization", null, addressAt(inv, 0));
+  if (UPGRADE_FNS.has(inv.fn)) return p("upgrade", null, null);
+  if (ADMIN_FNS.has(inv.fn)) return p("admin", null, addressAt(inv, 0));
+  if (inv.fn === "<create_contract>") return p("create", null, null);
+  return undefined;
+}
+
+/**
+ * Etki için bakılacak çağrılar. Üst düzey çağrı yetki kökü olarak da göründüyse bir kez sayılır.
+ * Aynı ağaçtaki iki özdeş çağrı iki ayrı etkidir; farklı yetki girdilerinde tekrarlanan aynı düğüm bir kez sayılır.
+ */
+function effectiveCalls(tx: DecodedTx): Invocation[] {
+  const idOf = (i: Invocation) => JSON.stringify([i.contract, i.fn, i.args]);
+  const calls: Invocation[] = [];
+  const counted = new Map<string, number>();
+  for (const a of tx.auth) {
+    const here = new Map<string, number>();
+    for (const inv of flatten(a.root)) {
+      const k = `${inv.path}|${idOf(inv)}`;
+      const n = (here.get(k) ?? 0) + 1;
+      here.set(k, n);
+      if (n > (counted.get(k) ?? 0)) { counted.set(k, n); calls.push(inv); }
+    }
+  }
+  if (tx.hostFunction.type === "invoke_contract") {
+    const top = tx.hostFunction.invocation;
+    if (!tx.auth.some((a) => idOf(a.root) === idOf(top))) calls.unshift(top);
+  }
+  return calls;
+}
+
+function yourAccounts(tx: DecodedTx): string[] {
+  return [...new Set([tx.source, ...tx.auth.flatMap((a) => (a.address ? [a.address] : []))])];
+}
+
+const valueText = (v: xdr.ScVal): string => safeText(JSON.stringify(argToNative(v)) ?? "?");
+
+function classicBalance(data: xdr.LedgerEntryData): { account: string; asset: string; balance: bigint } | undefined {
+  const type = data.switch().name;
+  if (type === "account") {
+    const a = data.account();
+    return { account: StrKey.encodeEd25519PublicKey(a.accountId().ed25519()), asset: "XLM", balance: BigInt(a.balance().toString()) };
+  }
+  if (type !== "trustline") return undefined;
+  const t = data.trustLine();
+  const asset = t.asset();
+  const kind = asset.switch().name;
+  const code = kind === "assetTypeCreditAlphanum4" ? asset.alphaNum4().assetCode() : kind === "assetTypeCreditAlphanum12" ? asset.alphaNum12().assetCode() : undefined;
+  return {
+    account: StrKey.encodeEd25519PublicKey(t.accountId().ed25519()),
+    asset: code ? safeText(asText(code).replace(/\0+$/, ""), 12) : "pool-share",
+    balance: BigInt(t.balance().toString()),
+  };
+}
+
+function applyStateChange(sc: SimStateChange, yours: Set<string>, out: Impact): void {
+  const read = (x: string | null | undefined) => (x ? xdr.LedgerEntry.fromXDR(x, "base64").data() : undefined);
+  const before = read(sc.before);
+  const after = read(sc.after);
+  const any = after ?? before;
+  if (!any) throw new Error("empty state change");
+  const change: RecordChange["change"] = !before ? "created" : !after ? "removed" : "updated";
+
+  const b = before && classicBalance(before);
+  const a = after && classicBalance(after);
+  if (a || b) {
+    const delta = (a?.balance ?? 0n) - (b?.balance ?? 0n);
+    if (delta === 0n) return;
+    const who = (a ?? b)!;
+    out.movements.push({
+      direction: yours.has(who.account) ? (delta < 0n ? "out" : "in") : "other", source: "simulation",
+      account: who.account, counterparty: null, amount: (delta < 0n ? -delta : delta).toString(),
+      asset: who.asset, decimals: 7, decimalsFrom: "classic", path: "stateChanges",
+    });
+    return;
+  }
+  if (any.switch().name !== "contractData") return;
+  const cd = any.contractData();
+  const contract = Address.fromScAddress(cd.contract()).toString();
+
+  if (cd.key().switch().name === "scvLedgerKeyContractInstance") {
+    const old = instanceOf(sc.before);
+    const now = instanceOf(sc.after);
+    if (!old || !now) { out.records.push({ kind: "instance", change, contract }); return; }
+    if (old.wasm !== now.wasm) out.records.push({ kind: "code", change, contract, before: old.wasm ?? "-", after: now.wasm ?? "-" });
+    for (const k of new Set([...old.storage.keys(), ...now.storage.keys()])) {
+      const x = JSON.stringify(old.storage.get(k));
+      const y = JSON.stringify(now.storage.get(k));
+      if (x === y) continue;
+      out.records.push({
+        kind: ADMIN_STORAGE_KEYS.test(k) ? "admin" : "instance",
+        change: x === undefined ? "created" : y === undefined ? "removed" : "updated",
+        contract, key: safeText(k), before: x === undefined ? undefined : safeText(x), after: y === undefined ? undefined : safeText(y),
+      });
+    }
+    return;
+  }
+  const oldVal = before && before.contractData().val();
+  const newVal = after && after.contractData().val();
+  if (oldVal && newVal && oldVal.toXDR("base64") === newVal.toXDR("base64")) return;
+  out.records.push({
+    kind: ADMIN_STORAGE_KEYS.test(JSON.stringify(argToNative(cd.key()))) ? "admin" : "data",
+    change, contract, key: keyText(cd.key()),
+    before: oldVal && valueText(oldVal), after: newVal && valueText(newVal),
+  });
+}
+
+export function summarizeImpact(tx: DecodedTx, sim: SimulationResult = {}, opts: ImpactOptions = {}): Impact {
+  const yours = new Set(yourAccounts(tx));
+  const hasSim = Array.isArray(sim.stateChanges);
+  const latest = (sim as { latestLedger?: unknown }).latestLedger;
+  const out: Impact = {
+    coverage: hasSim ? "args+simulation" : "args-only",
+    yours: [...yours], movements: [], permissions: [], records: [], unreadable: 0,
+  };
+  for (const inv of effectiveCalls(tx)) {
+    const m = movementOf(inv, yours);
+    if (m) {
+      const d = opts.decimals?.[m.contract!];
+      out.movements.push(d === undefined ? m : { ...m, decimals: d, decimalsFrom: "user" });
+    }
+    const p = permissionOf(inv);
+    if (p) {
+      if (p.expirationLedger !== undefined && typeof latest === "number") p.ledgersLeft = p.expirationLedger - latest;
+      out.permissions.push(p);
+    }
+  }
+  for (const sc of sim.stateChanges ?? []) {
+    try {
+      applyStateChange(sc, yours, out);
+    } catch {
+      out.unreadable++;
+    }
+  }
+  return out;
+}
+
+/** Tablo ile kurallar çelişmesin: simülasyonda bakiyeniz düşüyor ama hiçbir yetkili çağrı bunu açıklamıyorsa REVIEW. */
+function unexplainedOutflows(impact: Impact, lang: Lang | undefined): Finding[] {
+  const explained = new Set(impact.movements.filter((m) => m.source === "args" && m.direction === "out").map((m) => m.account));
+  return impact.movements
+    .filter((m) => m.source === "simulation" && m.direction === "out" && !explained.has(m.account))
+    .map((m) => ({
+      id: "unexplained-outflow", severity: "high" as const,
+      title: L(lang, "Açıklanmayan bakiye düşüşü (simülasyon)", "Unexplained balance decrease (simulation)"),
+      detail: L(lang,
+        `${short(m.account)} hesabından ${amountText(m, lang)} ${m.asset} çıkıyor, ama yetki ağacındaki hiçbir çağrı bunu göstermiyor.`,
+        `${amountText(m, lang)} ${m.asset} leaves ${short(m.account)}, but no call in the authorization tree shows it.`),
+      path: "stateChanges",
+    }));
+}
+
+function amountText(m: { amount: string | null; decimals?: number; decimalsFrom?: string }, lang: Lang | undefined): string {
+  if (m.amount === null) return L(lang, "okunamayan miktar", "unreadable amount");
+  if (m.decimals === undefined) return `${m.amount} ${L(lang, "(ham birim)", "(raw units)")}`;
+  const sign = m.amount.startsWith("-") ? "-" : "";
+  const digits = m.amount.replace("-", "").padStart(m.decimals + 1, "0");
+  const whole = digits.slice(0, digits.length - m.decimals);
+  const frac = digits.slice(digits.length - m.decimals).replace(/0+$/, "");
+  const value = `${sign}${whole}${frac ? "." + frac : ""}`;
+  return m.decimalsFrom === "user"
+    ? `${value} ${L(lang, `(${m.decimals} ondalık, sizin verdiğiniz)`, `(${m.decimals} decimals, given by you)`)}`
+    : value;
+}
+
+export interface ImpactSection {
+  title: string;
+  lines: string[];
+}
+
+/** Etki tablosu, CLI, web ve fiş için ortak metin satırları. */
+export function impactSections(i: Impact, lang?: Lang): ImpactSection[] {
+  const what = (m: Movement) => (m.source === "simulation" ? `${m.asset}` : `token ${short(m.contract!)}`);
+  const from = (m: Movement) => (m.source === "simulation" ? L(lang, "simülasyon", "simulation") : `${L(lang, "argümanlar", "arguments")}: ${safeText(m.path)}`);
+  const move = (m: Movement) => {
+    const to = m.counterparty ? ` ${m.direction === "in" ? L(lang, "gönderen", "from") : L(lang, "alıcı", "to")} ${short(m.counterparty)}` : "";
+    return `${short(m.account)}: ${amountText(m, lang)} ${what(m)}${to} [${from(m)}]`;
+  };
+  const kinds: Record<Permission["kind"], string> = {
+    allowance: L(lang, "harcama yetkisi", "spending allowance"),
+    authorization: L(lang, "token yetkilendirme durumu", "token authorization flag"),
+    admin: L(lang, "yönetici/sahip yetkisi", "admin/owner authority"),
+    upgrade: L(lang, "kontrat kodunu değiştirme", "change contract code"),
+    create: L(lang, "kontrat oluşturma", "contract creation"),
+  };
+  const permission = (p: Permission) => {
+    let s = `${kinds[p.kind]} (${p.fn}, ${p.contract === "-" ? "-" : short(p.contract)})`;
+    if (p.grantee) s += ` → ${short(p.grantee)}`;
+    if (p.kind === "allowance") {
+      s += `: ${p.unlimited ? L(lang, "SINIRSIZ", "UNLIMITED") : amountText({ amount: p.amount }, lang)}`;
+      if (p.ledgersLeft !== undefined) {
+        const days = (p.ledgersLeft / DAY_IN_LEDGERS).toFixed(1);
+        s += L(lang, `, ${p.ledgersLeft} ledger daha geçerli (~${days} gün, ledger başına ~5 sn varsayımı)`, `, valid for ${p.ledgersLeft} more ledgers (~${days} days, assuming ~5 s per ledger)`);
+      } else if (p.expirationLedger !== undefined) {
+        s += L(lang, `, ledger ${p.expirationLedger}'e kadar`, `, until ledger ${p.expirationLedger}`);
+      }
+    }
+    return s;
+  };
+  const changes = { created: L(lang, "oluşturuluyor", "created"), updated: L(lang, "değişiyor", "changed"), removed: L(lang, "siliniyor", "removed") };
+  const record = (r: RecordChange) => {
+    const name = r.kind === "code" ? L(lang, "KONTRAT KODU", "CONTRACT CODE") : r.kind === "admin" ? L(lang, "YÖNETİCİ kaydı", "ADMIN record") : r.kind === "instance" ? L(lang, "kontrat örneği", "contract instance") : L(lang, "kontrat kaydı", "contract record");
+    const cut = (v: string) => (r.kind === "code" ? v.slice(0, 8) + "…" : v);
+    const values = r.before !== undefined && r.after !== undefined ? `: ${cut(r.before)} → ${cut(r.after)}` : r.after !== undefined ? `: ${cut(r.after)}` : "";
+    return `${short(r.contract)} ${name}${r.key ? ` ${r.key}` : ""} ${changes[r.change]}${values}`;
+  };
+  const of = (d: Movement["direction"]) => i.movements.filter((m) => m.direction === d).map(move);
+  const sections: ImpactSection[] = [
+    { title: L(lang, "Hesabınızdan çıkan", "Leaves your account"), lines: of("out") },
+    { title: L(lang, "Hesabınıza giren", "Comes into your account"), lines: of("in") },
+    { title: L(lang, "Verilen yetki", "Permission given"), lines: i.permissions.map(permission) },
+    { title: L(lang, "Değişen kayıt", "Records changed"), lines: i.records.map(record) },
+  ];
+  const others = of("other");
+  if (others.length) sections.push({ title: L(lang, "Başkaları arasındaki hareket", "Movements between others"), lines: others });
+  return sections;
+}
+
+/** Tablonun sınırlarını söyleyen notlar. */
+export function impactNotes(i: Impact, lang?: Lang): string[] {
+  const notes = [
+    i.coverage === "args-only"
+      ? L(lang, "KISMİ özet: simülasyon yok, yalnızca çağrı argümanlarından.", "PARTIAL summary: no simulation, from call arguments only.")
+      : L(lang, "Simülasyon dosyasını siz verdiniz; bu işleme ait olduğu doğrulanmadı.", "You supplied the simulation file; it was not verified to belong to this transaction."),
+  ];
+  if (i.unreadable) notes.push(L(lang, `${i.unreadable} simülasyon kaydı okunamadı.`, `${i.unreadable} simulation record(s) could not be read.`));
+  notes.push(L(lang, "Kural tabanlıdır; kontrat kodunu denetlemez. Listede olmaması güvenli demek değildir.", "Rule based; it does not audit contract code. Not being listed does not mean it is safe."));
+  return notes;
+}
+
+export function formatImpact(i: Impact, lang?: Lang): string {
+  const lines = [L(lang, "Etki tablosu", "Impact table")];
+  for (const s of impactSections(i, lang)) {
+    lines.push(`  ${s.title}:`);
+    for (const l of s.lines.length ? s.lines : [L(lang, "(görülen yok)", "(none seen)")]) lines.push(`    ${l}`);
+  }
+  for (const n of impactNotes(i, lang)) lines.push(`  * ${n}`);
+  return lines.join("\n");
+}
+
+// ---------- çevrimdışı niyet kontrolü ----------
+
+export interface Intent {
+  contract: string;
+  fn: string;
+  recipients?: string[];
+  /** Toplam çıkış üst sınırı, ham birim. */
+  maxAmount?: string;
+  token?: string;
+}
+
+/** Niyet JSON'u sıkı okunur: boş, bozuk ya da bilinmeyen anahtarlı niyet hiçbir zaman "geçti" sayılmaz. */
+export function parseIntent(json: string): Intent {
+  const bad = (tr: string, en: string): never => {
+    throw new LocalizedError(`geçersiz niyet: ${tr}`, `invalid intent: ${en}`);
+  };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    bad("JSON okunamadı", "not valid JSON");
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) bad("bir JSON nesnesi olmalı", "must be a JSON object");
+  const o = raw as Record<string, unknown>;
+  const unknown = Object.keys(o).filter((k) => !["contract", "fn", "recipients", "maxAmount", "token"].includes(k));
+  if (unknown.length) bad(`bilinmeyen anahtar: ${safeText(unknown.join(", "))}`, `unknown key: ${safeText(unknown.join(", "))}`);
+  if (!isAddress(o["contract"])) bad('"contract" bir adres olmalı', '"contract" must be an address');
+  if (typeof o["fn"] !== "string" || !o["fn"]) bad('"fn" gerekli', '"fn" is required');
+  const intent: Intent = { contract: o["contract"] as string, fn: o["fn"] as string };
+  if (o["recipients"] !== undefined) {
+    const r = o["recipients"];
+    if (!Array.isArray(r) || !r.every(isAddress)) bad('"recipients" adres listesi olmalı', '"recipients" must be a list of addresses');
+    intent.recipients = r as string[];
+  }
+  if (o["maxAmount"] !== undefined) {
+    const m = o["maxAmount"];
+    const ok = typeof m === "number" ? Number.isSafeInteger(m) && m >= 0 : typeof m === "string" && /^\d+$/.test(m);
+    if (!ok) bad('"maxAmount" negatif olmayan tam sayı (ham birim) olmalı', '"maxAmount" must be a non-negative integer (raw units)');
+    intent.maxAmount = String(m);
+  }
+  if (o["token"] !== undefined) {
+    if (!isAddress(o["token"])) bad('"token" bir adres olmalı', '"token" must be an address');
+    intent.token = o["token"] as string;
+  }
+  return intent;
+}
+
+function intentFindings(tx: DecodedTx, impact: Impact, intent: Intent, lang: Lang | undefined): Finding[] {
+  const out: Finding[] = [];
+  const miss = (tr: string, en: string, path: string) => out.push({
+    id: "intent-mismatch", severity: "critical",
+    title: L(lang, "Beyan edilen niyetle uyuşmuyor", "Does not match the declared intent"),
+    detail: L(lang, tr, en), path,
+  });
+  const declared = (contract: string, fn: string) => contract === intent.contract && fn === intent.fn;
+  const wanted = `${short(intent.contract)}.${safeText(intent.fn)}`;
+  const top = tx.hostFunction.type === "invoke_contract" ? tx.hostFunction.invocation : undefined;
+  if (!top || !declared(top.contract, top.fn)) {
+    const actual = top ? `${short(top.contract)}.${safeText(top.fn)}` : tx.hostFunction.type;
+    miss(`Üst çağrı ${actual}; beyan edilen ${wanted}.`, `The top-level call is ${actual}; declared was ${wanted}.`, actual);
+  }
+
+  const yours = new Set(impact.yours);
+  const allowed = (a: string | null) => a !== null && !!intent.recipients?.includes(a);
+  const over = (amount: string | null) => amount === null || intent.maxAmount === undefined || BigInt(amount) < 0n || BigInt(amount) > BigInt(intent.maxAmount);
+  for (const inv of effectiveCalls(tx)) {
+    const root = inv.depth === 0 && declared(inv.contract, inv.fn);
+    if (movementOf(inv, yours)) continue;
+    if (inv.fn === "approve" && root && allowed(addressAt(inv, 1)) && !over(amountAt(inv, 2))) continue;
+    if (root && !permissionOf(inv)) continue;
+    miss(`Niyette olmayan çağrı ya da yetki: ${safeText(inv.path)}.`, `A call or permission that is not in the intent: ${safeText(inv.path)}.`, inv.path);
+  }
+
+  const totals = new Map<string, bigint>();
+  for (const m of impact.movements.filter((m) => m.source === "args" && m.direction === "out")) {
+    const destroysAsDeclared = m.counterparty === null && declared(m.contract!, m.fn!);
+    if (!destroysAsDeclared && !allowed(m.counterparty)) {
+      const to = m.counterparty ? short(m.counterparty) : L(lang, "(yakma/geri alma)", "(burn/clawback)");
+      miss(`Beyan edilmemiş alıcı: ${to}.`, `Undeclared recipient: ${to}.`, m.path);
+    }
+    if (m.amount === null || m.amount.startsWith("-")) miss("Çıkan miktar okunamıyor.", "An outgoing amount cannot be read.", m.path);
+    else totals.set(m.contract!, (totals.get(m.contract!) ?? 0n) + BigInt(m.amount));
+    if (intent.token && m.contract !== intent.token) miss(`Beyan edilmemiş token: ${short(m.contract!)}.`, `Undeclared token: ${short(m.contract!)}.`, m.path);
+  }
+  if (totals.size > 1) miss("Birden fazla token çıkıyor; niyet tek bir üst sınır veriyor.", "More than one token leaves; the intent declares a single maximum.", "intent");
+  for (const [token, total] of totals) {
+    if (over(total.toString())) {
+      const max = intent.maxAmount ?? L(lang, "yok", "none");
+      miss(`${short(token)} toplam çıkışı ${total}; beyan edilen üst sınır ${max}.`, `Total outflow of ${short(token)} is ${total}; the declared maximum is ${max}.`, "intent");
+    }
+  }
+
+  if (impact.records.some((r) => r.kind === "code" || r.kind === "admin")) miss("Simülasyon kontrat kodu ya da yönetici kaydı değişimi gösteriyor.", "The simulation shows a contract code or admin record change.", "stateChanges");
+  if (unexplainedOutflows(impact, lang).length) miss("Simülasyonda niyette olmayan bakiye düşüşü var.", "The simulation shows a balance decrease that is not in the intent.", "stateChanges");
+  if (impact.unreadable) miss("Simülasyonun bir kısmı okunamadığı için niyet doğrulanamadı.", "Part of the simulation could not be read, so the intent could not be verified.", "stateChanges");
+
+  const seen = new Set<string>();
+  return out.filter((f) => !seen.has(f.detail) && !!seen.add(f.detail));
 }
