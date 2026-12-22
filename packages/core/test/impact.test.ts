@@ -238,3 +238,21 @@ test("fiş: dış kaynak ve betik yok, kontratın seçtiği metin HTML olarak i�
   assert.match(html, /default-src 'none'/);
   assert.doesNotMatch(html, /<script|<link|https?:\/\//);
 });
+
+for (const [name, sub] of [
+  ["gizli mint", { contract: usdc, fn: "mint", args: [addr(eve), i128(1n)] }],
+  ["başkasının fonunu taşıyan transfer_from", { contract: usdc, fn: "transfer_from", args: [addr(user), addr(bob), addr(eve), i128(1n)] }],
+] as [string, Call][]) {
+  test(`niyet uyuşmazlığı BLOCK: ${name}`, () => {
+    // spender = user, from = bob: sizin paranız değil ama sizin yetkinizle taşınıyor.
+    const r = check(tx(swap([sub])), { contract: router, fn: "swap" });
+    assert.ok(mismatches(r).length > 0);
+  });
+}
+
+test("niyet: token yazılmamışsa yalnızca niyetteki kontratın kendi tokenı çıkabilir", () => {
+  const t = tx(swap([transfer(bob, 1n)]));
+  const intent = { contract: router, fn: "swap", recipients: [bob], maxAmount: "10" };
+  assert.ok(mismatches(check(t, intent)).length > 0);
+  assert.equal(mismatches(check(t, { ...intent, token: usdc })).length, 0);
+});

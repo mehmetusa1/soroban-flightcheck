@@ -37,9 +37,9 @@ flightcheck decode --xdr @tx.xdr --simulation sim.json --intent intent.json --re
 
 - **İki kaynak, hiçbir zaman toplanmaz:** çağrı argümanları (SEP-41 fonksiyon adları) ve simülasyonun `stateChanges` alanı. Simülasyon yoksa özet KISMİ olarak etiketlenir.
 - **Tutarlar ham birimdir.** Bir tokenı biçimlemek için `--decimals KONTRAT=7` verin. Yalnızca simülasyondaki klasik bakiyeler sabit 7 ondalıkla gösterilir.
-- **Çevrimdışı niyet kontrolü:** `{"contract":"C…","fn":"swap","recipients":["G…"],"maxAmount":"100","token":"C…"}`. Bunun dışındaki her çağrı, yetki, alıcı, token ya da toplam BLOCK verir. Bozuk ya da tanınmayan niyet hata verir, asla "geçti" sayılmaz.
+- **Çevrimdışı niyet kontrolü:** `{"contract":"C…","fn":"swap","recipients":["G…"],"maxAmount":"100","token":"C…"}`. Bunun dışındaki her çağrı, yetki, alıcı, token ya da toplam BLOCK verir. `token` yazılmazsa yalnızca niyetteki kontratın kendi tokenı çıkabilir. Bozuk ya da tanınmayan niyet hata verir, asla "geçti" sayılmaz.
 - **Fiş:** tek HTML dosyası; betik ve dış kaynak yok; aynı girdi aynı dosyayı verir.
-- **Sınırlar:** kural tabanlıdır, kontrat kodunu denetlemez. Kontratın kendi kayıtları (örneğin "Balance") token girişi değil, kayıt olarak gösterilir. Simülasyon dosyası sizindir, bu işleme ait olduğu doğrulanmaz. Adı ya da argüman sırası farklı bir token fonksiyonu hareket olarak tanınmaz.
+- **Sınırlar:** kural tabanlıdır, kontrat kodunu denetlemez. Kontratın kendi kayıtları (örneğin "Balance") token girişi değil, kayıt olarak gösterilir. Simülasyon dosyası sizindir, bu işleme ait olduğu doğrulanmaz. Adı ya da argüman sırası farklı bir token fonksiyonu hareket olarak tanınmaz. Yetki girdilerindeki her imzacı "hesabınız" sayılır (her satır hangisi olduğunu yazar). Argümanlardan çıkışı görünen bir hesap için "açıklanmayan düşüş" uyarısı verilmez.
 
 ## Durum
 

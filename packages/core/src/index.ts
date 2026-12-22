@@ -1131,7 +1131,9 @@ function intentFindings(tx: DecodedTx, impact: Impact, intent: Intent, lang: Lan
   const over = (amount: string | null) => amount === null || intent.maxAmount === undefined || BigInt(amount) < 0n || BigInt(amount) > BigInt(intent.maxAmount);
   for (const inv of effectiveCalls(tx)) {
     const root = inv.depth === 0 && declared(inv.contract, inv.fn);
-    if (movementOf(inv, yours)) continue;
+    const move = movementOf(inv, yours);
+    // "other": sizin yetkinizle yapılan ama sizin bakiyenizden çıkmayan hareket (mint, başkasının fonu) → alıcısı beyan edilmiş olmalı.
+    if (move && (move.direction !== "other" || allowed(move.fn === "mint" ? move.account : move.counterparty))) continue;
     if (inv.fn === "approve" && root && allowed(addressAt(inv, 1)) && !over(amountAt(inv, 2))) continue;
     if (root && !permissionOf(inv)) continue;
     miss(`Niyette olmayan çağrı ya da yetki: ${safeText(inv.path)}.`, `A call or permission that is not in the intent: ${safeText(inv.path)}.`, inv.path);
@@ -1146,7 +1148,7 @@ function intentFindings(tx: DecodedTx, impact: Impact, intent: Intent, lang: Lan
     }
     if (m.amount === null || m.amount.startsWith("-")) miss("Çıkan miktar okunamıyor.", "An outgoing amount cannot be read.", m.path);
     else totals.set(m.contract!, (totals.get(m.contract!) ?? 0n) + BigInt(m.amount));
-    if (intent.token && m.contract !== intent.token) miss(`Beyan edilmemiş token: ${short(m.contract!)}.`, `Undeclared token: ${short(m.contract!)}.`, m.path);
+    if (m.contract !== (intent.token ?? intent.contract)) miss(`Beyan edilmemiş token: ${short(m.contract!)}.`, `Undeclared token: ${short(m.contract!)}.`, m.path);
   }
   if (totals.size > 1) miss("Birden fazla token çıkıyor; niyet tek bir üst sınır veriyor.", "More than one token leaves; the intent declares a single maximum.", "intent");
   for (const [token, total] of totals) {
