@@ -1,13 +1,11 @@
 [workspace]
 resolver = "2"
-# Üyeler Adım 2 (contracts/demo-lab) ve Adım 3 (crates/flightcheck-bench) ile eklenecek.
 members = ["contracts/demo-lab", "contracts/attack-lab", "contracts/arg-lab", "crates/flightcheck-bench"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
-repository = ""
 
 [profile.release]
 opt-level = "z"

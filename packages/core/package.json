@@ -1,6 +1,6 @@
 {
   "name": "@flightcheck/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "FlightCheck core: Soroban transaction / auth-tree decoder and risk engine (demo, testnet only).",
   "license": "MIT",
   "private": true,

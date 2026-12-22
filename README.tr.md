@@ -11,7 +11,7 @@ Soroban için iki parçalı güvenlik aracı:
 1. **Geliştirici CI aracı:** derlenmiş WASM üzerinden maliyet ölçümü, PR'da snapshot + diff tablosu, eşik kontrolü, TTL zaman atlama testi.
 2. **İmza öncesi Clear-Signing Firewall:** Soroban XDR / auth ağacı çözümü, Ledger hash doğrulaması, Attack Lab.
 
-**Canlı demo (tarayıcıda, kurulum yok; sayfada TR/EN düğmesi var):** https://sorobanflightcheck.vercel.app/ (yedek adres: https://mehmetusa1.github.io/soroban-flightcheck/) — sayfanın ağ erişimi kapalıdır, yapıştırdığınız veri sayfadan çıkmaz, hiçbir şey imzalanmaz.
+**Canlı demo (tarayıcıda, kurulum yok; sayfada TR/EN düğmesi var):** https://sorobanflightcheck.vercel.app/ (yedek adres: https://mehmetusa1.github.io/soroban-flightcheck/) — sayfanın ağ erişimi kapalıdır, yapıştırdığınız veri sayfadan çıkmaz, hiçbir şey ağa gönderilmez.
 
 ![FlightCheck demo: gizli drainer işlemi İMZALAMA kararı alır, temiz işlem geçer](docs/demo/flightcheck-demo.gif)
 
@@ -21,12 +21,11 @@ Soroban için iki parçalı güvenlik aracı:
 
 - **Gerçek Ledger cihazıyla denenmedi.** İmza akışı simüle cihazla ve testlerle doğrulandı; WebHID kodu yazıldı ama fiziksel cihaz yok.
 - **Ölçümler yerel Soroban host'u ve testnet RPC'dir;** ana ağ ücretleri ölçülmedi. Ücret rakamı yalnızca RPC'den okunmalıdır.
-- **Arşivlenmiş kayıt testnet'te yalnızca simülasyonla denendi (2026-12-22, protokol 30).** `extend_ttl` çağrılmayan kayıt 7 gün sonra arşivlendi. `restorePreamble` bekliyorduk; RPC bunun yerine kaydı aynı işlem içinde otomatik geri yüklenecek diye işaretledi (`archived_soroban_entries`) ve bakiye hâlâ okunabiliyordu. Aynı `deposit_legacy` çağrısının simülasyondaki en düşük kaynak ücreti 166.340 stroop, kaydı canlı olan hesapta ise 8.328 stroop çıktı (yaklaşık 20 kat). `withdraw` yaklaşık 82 kat çıktı, ama buna TTL'in 30 güne uzatılması da dahil. Geri yükleyen gerçek bir işlem gönderilmedi; imza öncesi kontrol de arşivlenmiş kayıtlar için henüz uyarı vermiyor.
+- **Arşivlenmiş kayıt testnet'te yalnızca simülasyonla denendi (2026-12-22, protokol 30).** `extend_ttl` çağrılmayan kayıt 7 gün sonra arşivlendi. `restorePreamble` bekliyorduk; RPC bunun yerine kaydı aynı işlem içinde otomatik geri yüklenecek diye işaretledi (`archived_soroban_entries`) ve bakiye hâlâ okunabiliyordu. İlk ölçümde aynı `deposit_legacy` çağrısının simülasyondaki en düşük kaynak ücreti 166.340 stroop, kaydı canlı olan hesapta ise 8.328 stroop çıktı (yaklaşık 20 kat). **Rakam sabit değil:** aynı gün daha sonra 69.842.788 stroop çıktı (yaklaşık 7 XLM, 8.000 kattan fazla), canlı çağrı ise yine 8.328 stroop idi. Geri yükleme kira öder ve testnet'in kira fiyatı ağ durumunun büyüklüğüne bağlıdır. Geri yükleyen gerçek bir işlem gönderilmedi.
+- **İmza öncesi arşiv uyarısı:** işlem arşivlenmiş bir kaydı geri yükleyeceğini beyan ediyorsa FlightCheck kaydı ve işlemin beyan ettiği toplam kaynak ücretini bilgi notu olarak gösterir. Kararı değiştirmez. Yalnızca işlemin kendi beyanını okur; simülasyonla hazırlanmamış bir işlemde not çıkmaz.
 - **Protokol 27 yetki türleri çözülür, ama yalnızca sentetik işlemlerle denendi.** `ADDRESS_V2` normal adres yetkisi olarak gösterilir; `ADDRESS_WITH_DELEGATES` için delege ağacı listelenir, tekrar eden adres ya da 3 seviyeden derin ağaç REVIEW verir (bu eşik FlightCheck'in kendi eşiğidir, protokol sınırı değil). Test işlemleri kütüphanenin kendisiyle üretildi; bu türlerde gerçek bir ağ işlemi bulunmadı ve ana ağ etkinleşme tarihi doğrulanmadı. Kütüphanenin tanımadığı türler yine açık bir "imzalama" iletisiyle reddedilir. Çözümleme `@stellar/stellar-sdk` 16.4.1 (`/base`) ile yapılır.
 - npm paketi hazırlandı ama **yayınlanmadı**.
 - **Dil:** web sayfası, CLI çıktısı ve GitHub Action PR yorumu iki dillidir (varsayılan İngilizce; Türkçe için `--lang tr` / Action girdisi `lang: tr`). `docs/` altındaki uzun belgeler hem İngilizce hem Türkçe sunulur (Türkçeler `*.tr.md`); `docs/examples/lab` altındaki örnek raporların Türkçesi `*.report.tr.txt` dosyalarıdır.
-
-Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur).
 
 ## Durum
 
@@ -46,6 +45,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 | 5d | Genel senaryo modu (JSON ile herhangi bir WASM'ı ölç) + Action'ın ölçüm aracını kendi klasöründen derlemesi | ✅ yerelde ve GitHub'da denendi |
 | 5e | Senaryo modunda struct / map / enum argümanları ve yan kontratlar (`scenarios/arg-lab.json`, `contracts/arg-lab`, 4 yeni test) | ✅ test kontratıyla ve resmi `liquidity_pool` örneğinde denendi (yerel ölçüm; RPC ile karşılaştırılmadı); mevcut ölçümler bayt bayt aynı |
 | 8 | Gerçek proje raporu: resmi `stellar/soroban-examples` token'ı ölçüldü, testnet'e dağıtılıp RPC ile karşılaştırıldı (`docs/examples/real-project-report.tr.md`) | ✅ iki kontrat (`token`, `liquidity_pool`); çıkarımlar raporda işaretli |
+| 9 | İşlem arşivlenmiş kayıt geri yüklüyorsa imza öncesi uyarı (core, CLI, web; 4. Attack Lab örneği) | ✅ sentetik işlemlerle ve bir gerçek testnet simülasyonuyla denendi |
 
 ## Yapı
 
@@ -53,6 +53,7 @@ Tasarım belgesi: `Soroban-FlightCheck-Ledger.md` (masaüstü; bu depoda yoktur)
 LICENSE  README.md  README.tr.md  Cargo.toml  package.json  flightcheck.toml  vercel.json
 crates/      Rust: flightcheck-bench
 contracts/   Soroban: demo-lab, attack-lab, arg-lab (test kontratı)
+labs/        Soroban: pq (post-quantum kontrat hesapları)
 packages/    TypeScript: core, cli
 apps/        web (statik sayfa, çerçevesiz)
 docs/examples/   gerçek PR diff çıktıları

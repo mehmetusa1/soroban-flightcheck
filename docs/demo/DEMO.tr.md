@@ -3,7 +3,7 @@
 # Demo senaryosu (≈ 2 dakika)
 
 Gerekli: tarayıcı. Canlı sayfa: https://mehmetusa1.github.io/soroban-flightcheck/ (veya yerelde `node apps/web/build.mjs && node apps/web/serve.mjs`).
-Hepsi **testnet**; hiçbir şey imzalanmaz, hiçbir veri sayfadan çıkmaz.
+Hepsi **testnet**; hiçbir şey ağa gönderilmez, hiçbir veri sayfadan çıkmaz.
 
 | # | Ekranda | Söylenecek |
 | :-- | :-- | :-- |

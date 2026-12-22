@@ -61,6 +61,17 @@ export interface AuthEntry {
   root: Invocation;
 }
 
+/** İşlemin kendi içinde geri yüklediği arşivlenmiş (süresi dolmuş) bir kayıt. */
+export interface ArchivedEntry {
+  /** readWrite footprint'indeki sıra. */
+  index: number;
+  kind: "data" | "instance" | "code" | "missing" | "other";
+  contract?: string;
+  /** "data": kayıt anahtarı (yazdırılabilir ASCII'ye kaçışlanmış ve kısaltılmış). */
+  key?: string;
+  wasmHash?: string;
+}
+
 export interface DecodedTx {
   source: string;
   /** İşlem karması (hex): donanım cüzdanı ekranında görünmesi gereken değer. */
@@ -70,6 +81,8 @@ export interface DecodedTx {
     | { type: "upload_wasm" }
     | { type: "create_contract" };
   auth: AuthEntry[];
+  /** Yalnızca işlem arşivlenmiş kayıt geri yüklüyorsa (SorobanTransactionData.ext.v1). */
+  archivedRestore?: { entries: ArchivedEntry[]; resourceFee: string };
 }
 
 // ---------- çözümleme ----------
@@ -158,6 +171,42 @@ function decodeAuth(e: xdr.SorobanAuthorizationEntry): AuthEntry {
   return { credential: "unknown", credentialType: credType, root };
 }
 
+const MAX_KEY_CHARS = 60;
+
+// Kayıt anahtarı kontratın seçtiği veridir: kontrol ve yön değiştirme karakterleri rapora ham girmez.
+function keyText(key: xdr.ScVal): string {
+  const v = argToNative(key);
+  const part = (x: unknown) => (typeof x === "string" && /^[GC][A-Z2-7]{55}$/.test(x) ? short(x) : JSON.stringify(x));
+  const raw = Array.isArray(v) && typeof v[0] === "string" ? `${v[0]}(${v.slice(1).map(part).join(", ")})` : part(v);
+  const safe = raw.replace(/[^\x20-\x7e…]/g, (ch) => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"));
+  return safe.length > MAX_KEY_CHARS ? `${safe.slice(0, MAX_KEY_CHARS)}…` : safe;
+}
+
+function archivedEntry(key: xdr.LedgerKey | undefined, index: number): ArchivedEntry {
+  if (!key) return { index, kind: "missing" };
+  const type = key.switch().name;
+  if (type === "contractCode") return { index, kind: "code", wasmHash: toHex(key.contractCode().hash()) };
+  if (type !== "contractData") return { index, kind: "other" };
+  const cd = key.contractData();
+  const contract = Address.fromScAddress(cd.contract()).toString();
+  return cd.key().switch().name === "scvLedgerKeyContractInstance"
+    ? { index, kind: "instance", contract }
+    : { index, kind: "data", contract, key: keyText(cd.key()) };
+}
+
+/** İşlem, footprint'indeki hangi kayıtları geri yükleyeceğini kendisi beyan eder; ağa sormaya gerek yoktur. */
+function archivedRestoreOf(envelope: xdr.TransactionEnvelope): DecodedTx["archivedRestore"] {
+  if (envelope.switch().name !== "envelopeTypeTx") return undefined;
+  const ext = envelope.v1().tx().ext();
+  if (Number(ext.switch()) !== 1) return undefined;
+  const data = ext.sorobanData();
+  if (Number(data.ext().switch()) !== 1) return undefined;
+  const indexes = data.ext().resourceExt().archivedSorobanEntries();
+  if (indexes.length === 0) return undefined;
+  const readWrite = data.resources().footprint().readWrite();
+  return { entries: indexes.map((i) => archivedEntry(readWrite[i], i)), resourceFee: data.resourceFee().toString() };
+}
+
 /**
  * Kütüphanenin tanımadığı bir XDR türü (ör. gelecekteki bir protokolün eklediği yetki kimlik türü) işlemin hiç çözülememesine yol açar.
  * Bu ham hatayı, ne olduğunu ve ne yapılacağını söyleyen bir iletiye çevirir. İşlem YİNE de çözülmez/imzalanmaz.
@@ -190,13 +239,14 @@ export function decodeTransaction(envelopeXdr: string, network: string = "testne
   const kind = hf.switch().name;
   const source = (inner as unknown as { source: string }).source;
   const txHash = toHex(tx.hash());
+  const archivedRestore = archivedRestoreOf((inner as unknown as { toEnvelope(): xdr.TransactionEnvelope }).toEnvelope());
+  const base = { source, txHash, auth, ...(archivedRestore ? { archivedRestore } : {}) };
 
   if (kind === "hostFunctionTypeInvokeContract") {
     const c = hf.invokeContract();
     const fn = asText(c.functionName());
     return {
-      source,
-      txHash,
+      ...base,
       hostFunction: {
         type: "invoke_contract",
         invocation: {
@@ -204,11 +254,10 @@ export function decodeTransaction(envelopeXdr: string, network: string = "testne
           fn, args: c.args().map(argToNative), depth: 0, path: fn, subs: [],
         },
       },
-      auth,
     };
   }
-  if (kind === "hostFunctionTypeUploadContractWasm") return { source, txHash, hostFunction: { type: "upload_wasm" }, auth };
-  return { source, txHash, hostFunction: { type: "create_contract" }, auth };
+  if (kind === "hostFunctionTypeUploadContractWasm") return { ...base, hostFunction: { type: "upload_wasm" } };
+  return { ...base, hostFunction: { type: "create_contract" } };
 }
 
 // ---------- risk motoru ----------
@@ -419,6 +468,43 @@ function delegateFindings(a: AuthEntry, lang: Lang | undefined): Finding[] {
   return out;
 }
 
+const MAX_LISTED_ENTRIES = 4;
+const STROOPS_PER_XLM = 10_000_000n;
+
+/** 69842788 → en: "69,842,788 stroops (6.9842788 XLM)", tr: "69.842.788 stroop (6,9842788 XLM)". */
+function feeText(stroops: string, lang: Lang | undefined): string {
+  const n = BigInt(stroops);
+  const [thousands, decimal] = lang === "en" ? [",", "."] : [".", ","];
+  const grouped = n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
+  const fraction = (n % STROOPS_PER_XLM).toString().padStart(7, "0").replace(/0+$/, "");
+  const xlm = `${n / STROOPS_PER_XLM}${fraction ? decimal + fraction : ""}`;
+  return `${grouped} ${L(lang, "stroop", "stroops")} (${xlm} XLM)`;
+}
+
+function entryText(e: ArchivedEntry, lang: Lang | undefined): string {
+  if (e.kind === "data") return `${short(e.contract!)} → ${e.key}`;
+  if (e.kind === "instance") return `${short(e.contract!)} → ${L(lang, "kontrat örneği", "contract instance")}`;
+  if (e.kind === "code") return `${L(lang, "kontrat kodu", "contract code")} ${e.wasmHash!.slice(0, 8)}…`;
+  if (e.kind === "missing") return `#${e.index} (${L(lang, "footprint'te yok", "not in the footprint")})`;
+  return `#${e.index} (${L(lang, "diğer kayıt türü", "other entry type")})`;
+}
+
+/** Bilgi notu: geri yükleme tek başına saldırı değildir, karara etki etmez; ama ücreti çok yükseltebilir. */
+function archivedRestoreFinding(r: NonNullable<DecodedTx["archivedRestore"]>, lang: Lang | undefined): Finding {
+  const count = r.entries.length;
+  const rest = count - MAX_LISTED_ENTRIES;
+  const list = r.entries.slice(0, MAX_LISTED_ENTRIES).map((e) => entryText(e, lang)).join("; ")
+    + (rest > 0 ? L(lang, `; +${rest} tane daha`, `; +${rest} more`) : "");
+  return {
+    id: "archived-restore", severity: "info",
+    title: L(lang, "Arşivlenmiş kayıt geri yükleniyor", "Archived entry is being restored"),
+    detail: L(lang,
+      `Bu işlem süresi dolmuş ${count} kaydı geri yüklüyor: ${list}. Geri yükleme ücreti yükseltir. İşlemin beyan ettiği toplam kaynak ücreti: ${feeText(r.resourceFee, lang)}.`,
+      `This transaction restores ${count} expired ${count === 1 ? "entry" : "entries"}: ${list}. Restoring raises the fee. Total resource fee declared by the transaction: ${feeText(r.resourceFee, lang)}.`),
+    path: "footprint.readWrite",
+  };
+}
+
 export interface Analysis {
   verdict: Verdict;
   findings: Finding[];
@@ -462,6 +548,8 @@ export function analyze(tx: DecodedTx, opts: AnalyzeOptions = {}): Analysis {
       });
     }
   }
+
+  if (tx.archivedRestore) findings.push(archivedRestoreFinding(tx.archivedRestore, opts.lang));
 
   if (opts.pqReadiness) {
     findings.push({

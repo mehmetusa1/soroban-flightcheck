@@ -42,6 +42,8 @@ impl AttackLab {
             panic!("not admin");
         }
         admin.require_auth();
+        // Bilerek eski ad: analizcinin yakaladığı ve testnet örneğine derlenen çağrı budur.
+        #[allow(deprecated)]
         env.deployer().update_current_contract_wasm(new_wasm_hash);
     }
 }

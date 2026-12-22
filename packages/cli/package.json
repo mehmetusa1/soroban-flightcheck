@@ -1,6 +1,6 @@
 {
   "name": "soroban-flightcheck",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "FlightCheck CLI: Soroban transaction/auth analyzer plus cost snapshot, PR diff and CI threshold check (demo, testnet only).",
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test test/lib.test.ts test/comment.test.ts test/cli.test.ts",
+    "test": "node --test test/lib.test.ts test/comment.test.ts test/cli.test.ts test/secrets.test.ts",
     "build": "node build.mjs",
     "prepack": "node build.mjs"
   },
@@ -24,7 +24,7 @@
     "README.md"
   ],
   "devDependencies": {
-    "@flightcheck/core": "0.1.0",
+    "@flightcheck/core": "0.2.0",
     "esbuild": "0.28.2"
   },
   "keywords": [

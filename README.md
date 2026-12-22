@@ -11,7 +11,7 @@ A two-part security tool for Soroban:
 1. **Developer CI tool:** cost measurement on the compiled WASM, a snapshot + diff table on every PR, a threshold check, and a TTL time-travel test.
 2. **Pre-signing Clear-Signing Firewall:** decodes the Soroban XDR / authorization tree, verifies the Ledger hash, and ships an Attack Lab.
 
-**Live demo (in your browser, nothing to install; the page has a TR/EN switch):** https://sorobanflightcheck.vercel.app/ (mirror: https://mehmetusa1.github.io/soroban-flightcheck/). The page has network access blocked, so whatever you paste never leaves it, and nothing is signed or sent.
+**Live demo (in your browser, nothing to install; the page has a TR/EN switch):** https://sorobanflightcheck.vercel.app/ (mirror: https://mehmetusa1.github.io/soroban-flightcheck/). The page has network access blocked, so whatever you paste never leaves it, and nothing is sent to any network.
 
 ![FlightCheck demo: the hidden-drainer transaction gets a DO NOT SIGN verdict, the clean one passes](docs/demo/flightcheck-demo.gif)
 
@@ -21,12 +21,11 @@ A two-part security tool for Soroban:
 
 - **Not tested with a real Ledger device.** The signing flow was verified with a simulated device and tests. The WebHID code is written, but there is no physical device.
 - **Measurements come from the local Soroban host and the testnet RPC;** mainnet fees were not measured. Read fee figures from the RPC only.
-- **Archived entries: checked on testnet by simulation only (2026-12-22, protocol 30).** The entry left without `extend_ttl` was archived after 7 days. We expected `restorePreamble`; the RPC instead marked the entry for automatic restoration inside the same transaction (`archived_soroban_entries`), and the balance was still readable. The simulated minimum resource fee of the same `deposit_legacy` call was 166,340 stroops, against 8,328 for an account whose entry is live (about 20x). `withdraw` was about 82x, but that also includes extending the TTL to 30 days. No restoring transaction was sent, and the pre-sign check does not warn about archived entries yet.
+- **Archived entries: checked on testnet by simulation only (2026-12-22, protocol 30).** The entry left without `extend_ttl` was archived after 7 days. We expected `restorePreamble`; the RPC instead marked the entry for automatic restoration inside the same transaction (`archived_soroban_entries`), and the balance was still readable. In the first measurement the simulated minimum resource fee of the same `deposit_legacy` call was 166,340 stroops, against 8,328 for an account whose entry is live (about 20x). **The figure is not stable:** later the same day it was 69,842,788 stroops (about 7 XLM, over 8,000x) while the live call still cost 8,328. Restoring pays rent, and testnet's rent price follows the size of the network state. No restoring transaction was sent.
+- **Pre-sign warning for archived entries:** when a transaction declares that it restores an archived entry, FlightCheck shows an informational note with the entry and the total declared resource fee. It does not change the verdict. It reads only what the transaction itself declares, so a transaction that was not prepared by simulation shows no note.
 - **Protocol 27 authorization types are decoded, but only tested on synthetic transactions.** `ADDRESS_V2` is shown as a normal address authorization; for `ADDRESS_WITH_DELEGATES` the delegate tree is listed, and a repeated address or a tree deeper than 3 levels (FlightCheck's own threshold, not a protocol limit) gives REVIEW. The test transactions were built with the library itself; no real network transaction of these types was available, and the mainnet activation date was not verified. Types the library does not know are still refused with a clear "do not sign" message. Decoding uses `@stellar/stellar-sdk` 16.4.1 (`/base`).
 - The npm package is prepared but **not published**.
 - **Language:** the web page, the CLI output and the PR comment from the GitHub Action are bilingual (English by default; `--lang tr` / the Action input `lang: tr` for Turkish). The longer documents under `docs/` (reports, research notes, the demo script) come in English and Turkish (`*.tr.md`); the example reports under `docs/examples/lab` have a Turkish copy as `*.report.tr.txt`.
-
-Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; not in this repository).
 
 ## Status
 
@@ -46,6 +45,7 @@ Design document: `Soroban-FlightCheck-Ledger.md` (kept on the author's desktop; 
 | 5d | Generic scenario mode (measure any WASM from a JSON file) + the Action builds its measuring tool from its own folder | ✅ tried locally and on GitHub |
 | 5e | Struct / map / enum arguments and side contracts in the scenario mode (`scenarios/arg-lab.json`, `contracts/arg-lab`, 4 new tests) | ✅ tested with a test contract and on the official `liquidity_pool` example (local measurement; not compared with RPC); existing measurements unchanged byte for byte |
 | 8 | Real-project report: the official `stellar/soroban-examples` token was measured, deployed to testnet and compared via RPC (`docs/examples/real-project-report.md`) | ✅ two contracts (`token`, `liquidity_pool`); inferences are marked in the report |
+| 9 | Pre-sign warning when a transaction restores an archived entry (core, CLI, web; Attack Lab example 4) | ✅ tested with synthetic transactions and one real testnet simulation |
 
 ## Layout
 

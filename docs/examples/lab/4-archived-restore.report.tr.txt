@@ -1,0 +1,10 @@
+✈️ FlightCheck, imza öncesi analiz
+
+Kaynak hesap : GBZC…J74S
+İşlem karması: 3960080cc82e85d68af44055c0919dbe3fcfbc59e5ae8ac7d5c265a61298884c
+Çağrı        : CBSP…MNSU.deposit_legacy(GBZC…J74S, "5")
+Yetki #1     : kaynak hesap
+   CBSP…MNSU.deposit_legacy(GBZC…J74S, "5")
+
+Karar: ✅ Gizli risk bulunmadı (OK)
+  [INFO] Arşivlenmiş kayıt geri yükleniyor: Bu işlem süresi dolmuş 1 kaydı geri yüklüyor: CBSP…MNSU → Balance(GBZC…J74S). Geri yükleme ücreti yükseltir. İşlemin beyan ettiği toplam kaynak ücreti: 69.842.788 stroop (6,9842788 XLM).

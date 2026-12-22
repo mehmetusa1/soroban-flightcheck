@@ -1,0 +1,10 @@
+✈️ FlightCheck, pre-signing analysis
+
+Source account: GBZC…J74S
+Tx hash       : 3960080cc82e85d68af44055c0919dbe3fcfbc59e5ae8ac7d5c265a61298884c
+Call          : CBSP…MNSU.deposit_legacy(GBZC…J74S, "5")
+Auth #1       : source account
+   CBSP…MNSU.deposit_legacy(GBZC…J74S, "5")
+
+Verdict: ✅ No hidden risk found (OK)
+  [INFO] Archived entry is being restored: This transaction restores 1 expired entry: CBSP…MNSU → Balance(GBZC…J74S). Restoring raises the fee. Total resource fee declared by the transaction: 69,842,788 stroops (6.9842788 XLM).

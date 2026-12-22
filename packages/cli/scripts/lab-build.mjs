@@ -1,6 +1,7 @@
 // Attack Lab: gerçek testnet simülasyonundan yetki ağacı alıp işlemi kurar, FlightCheck ile çözer.
 // SADECE TESTNET. İşlemler İMZALANMAZ ve GÖNDERİLMEZ; yalnızca simüle edilir.
-// Kullanım: node lab-build.mjs --out docs/examples/lab
+// Kullanım: node lab-build.mjs --out docs/examples/lab [--only 4-archived-restore]
+// 4-archived-restore, flightcheck-legacy bakiye kaydı arşivde kaldığı sürece üretilebilir.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -28,7 +29,10 @@ const scenarios = [
   { name: "1-hidden-drainer", title: "Gizli drainer (Airdrop Claim)", contract: lab, source: "flightcheck-legacy", args: ["claim", "--user", user, "--token", labusd, "--spender", attacker], expected: "block" },
   { name: "2-admin-hijack", title: "Admin Hijack (bakım görünümlü kod değişimi)", contract: lab, source: "flightcheck-demo", args: ["maintenance", "--admin", admin, "--new_wasm_hash", demoHash], expected: "block" },
   { name: "3-clean", title: "Temiz işlem (deposit)", contract: demo, source: "flightcheck-legacy", args: ["deposit", "--user", user, "--amount", "5"], expected: "ok" },
+  { name: "4-archived-restore", title: "Arşivlenmiş kayıt geri yükleme (yüksek ücret)", contract: demo, source: "flightcheck-legacy", args: ["deposit_legacy", "--user", user, "--amount", "5"], expected: "ok", keepSorobanData: true },
 ];
+const only = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1] : undefined;
+const summaryFile = `${out}/summary.json`;
 
 async function rpc(method, params) {
   const r = await (await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json();
@@ -36,18 +40,21 @@ async function rpc(method, params) {
   return r.result;
 }
 
-const summary = [];
-for (const s of scenarios) {
+// --only: diğer senaryoların özet satırları korunur.
+const summary = only ? JSON.parse(readFileSync(summaryFile, "utf8")).scenarios.filter((s) => s.name !== only) : [];
+for (const s of scenarios.filter((s) => !only || s.name === only)) {
   const built = sh(["contract", "invoke", "--id", s.contract, "--source-account", s.source, "--network", NETWORK, "--build-only", "--", ...s.args]).split("\n").pop();
   const sim = await rpc("simulateTransaction", { transaction: built });
   if (sim.error) { console.log(`✗ ${s.name}: simülasyon hatası: ${sim.error}`); summary.push({ name: s.name, sim_error: sim.error }); continue; }
   const auth = (sim.results?.[0]?.auth ?? []).map((a) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64"));
   const orig = TransactionBuilder.fromXDR(built, PASS);
   const op = orig.operations[0];
-  const tx = new TransactionBuilder(new Account(orig.source, (BigInt(orig.sequence) - 1n).toString()), { fee: orig.fee, networkPassphrase: PASS })
+  const builder = new TransactionBuilder(new Account(orig.source, (BigInt(orig.sequence) - 1n).toString()), { fee: orig.fee, networkPassphrase: PASS })
     .addOperation(Operation.invokeHostFunction({ func: op.func, auth }))
-    .setTimeout(300)
-    .build();
+    .setTimeout(300);
+  // Geri yüklenecek kayıtlar simülasyonun döndürdüğü SorobanTransactionData içinde beyan edilir.
+  if (s.keepSorobanData) builder.setSorobanData(xdr.SorobanTransactionData.fromXDR(sim.transactionData, "base64"));
+  const tx = builder.build();
   const file = `${out}/${s.name}.xdr`;
   writeFileSync(file, tx.toXDR() + "\n");
 
@@ -63,4 +70,5 @@ for (const s of scenarios) {
   summary.push({ name: s.name, auth_entries: auth.length, verdict, expected: s.expected, pass });
   console.log(`${pass ? "✓" : "✗"} ${s.name}: auth=${auth.length} karar=${verdict} (beklenen ${s.expected})`);
 }
-writeFileSync(`${out}/summary.json`, JSON.stringify({ network: NETWORK, contracts: { attack_lab: lab, labusd, demo_lab: demo }, scenarios: summary }, null, 2) + "\n");
+summary.sort((x, y) => x.name.localeCompare(y.name));
+writeFileSync(summaryFile, JSON.stringify({ network: NETWORK, contracts: { attack_lab: lab, labusd, demo_lab: demo }, scenarios: summary }, null, 2) + "\n");

@@ -73,6 +73,7 @@ const examples = [
   ["1-hidden-drainer", "1 · Gizli drainer (Airdrop Claim)"],
   ["2-admin-hijack", "2 · Admin Hijack (bakım görünümlü kod değişimi)"],
   ["3-clean", "3 · Temiz işlem (deposit)"],
+  ["4-archived-restore", "4 · Arşivlenmiş kayıt geri yükleme (yüksek ücret)"],
 ].map(([id, title]) => ({ id, title, xdr: lab(`${id}.xdr`).trim(), simulation: JSON.parse(lab(`${id}.simulation.json`)) }));
 writeFileSync(p(dist, "examples.js"), `export const EXAMPLES = ${JSON.stringify(examples, null, 1)};\n`);
 

@@ -37,6 +37,8 @@ main { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
 
 .panel { background: var(--panel); border: 2px solid var(--berry); border-radius: 6px; padding: 20px; min-width: 0; box-shadow: 7px 7px 0 var(--berry); }
+/* label { display: block } tarayıcının [hidden] kuralını ezer; gizli öğeler gizli kalsın. */
+[hidden] { display: none !important; }
 label { display: block; margin: 12px 0 4px; font-size: .85rem; color: var(--muted); }
 textarea, input[type=text] { width: 100%; background: #fffaf0; color: var(--text); border: 1.5px solid var(--line); border-radius: 4px; padding: 9px 10px; font: .85rem ui-monospace, Consolas, monospace; }
 textarea:focus, input:focus, button:focus-visible { outline: 3px solid var(--berry); outline-offset: 1px; }

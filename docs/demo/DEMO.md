@@ -3,7 +3,7 @@
 # Demo script (≈ 2 minutes)
 
 Needed: a browser. Live page: https://sorobanflightcheck.vercel.app/ (mirror: https://mehmetusa1.github.io/soroban-flightcheck/, or locally with `node apps/web/build.mjs && node apps/web/serve.mjs`). The page has a TR/EN switch (top right); the narration below uses the English labels.
-Everything is **testnet**; nothing is signed and no data leaves the page.
+Everything is **testnet**; nothing is sent to any network and no data leaves the page.
 
 | # | On screen | Say |
 | :-- | :-- | :-- |

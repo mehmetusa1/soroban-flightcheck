@@ -1,4 +1,4 @@
-# Soroban FlightCheck yapılandırması (örnek, Adım 5'te CLI tarafından okunacak)
+# Soroban FlightCheck yapılandırması (CLI [network] ve [thresholds] bölümlerini okur)
 
 [network]
 # DEMO PROJESİ: yalnızca Testnet / yerel (Quickstart) ağ. Mainnet bilerek desteklenmez.
@@ -9,6 +9,7 @@ cpu_increase_pct      = 10
 memory_increase_pct   = 15
 fail_on_new_function  = false
 
+# Henüz okunmuyor; TTL testinin ayarları komut satırından verilir.
 [ttl]
 min_days_remaining    = 7
 simulate_days         = [30, 90, 180]

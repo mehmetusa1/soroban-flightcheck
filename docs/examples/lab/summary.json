@@ -26,6 +26,13 @@
       "verdict": "ok",
       "expected": "ok",
       "pass": true
+    },
+    {
+      "name": "4-archived-restore",
+      "auth_entries": 1,
+      "verdict": "ok",
+      "expected": "ok",
+      "pass": true
     }
   ]
 }

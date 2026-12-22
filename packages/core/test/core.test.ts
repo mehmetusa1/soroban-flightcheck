@@ -291,3 +291,76 @@ test("bilinmeyen kimlik türüne sahip yetki girdisi 'unknown' sayılır, REVIEW
   assert.match(en, /unrecognized/);
   assert.doesNotMatch(en, /Auth #1\s*: source account/);
 });
+
+// ---- Arşivlenmiş kayıt: işlem içinde otomatik geri yükleme (SorobanTransactionData.ext.v1) ----
+const contractKey = (key: xdr.ScVal) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+  contract: new Address(c.vault).toScAddress(), key, durability: xdr.ContractDataDurability.persistent(),
+}));
+const balanceKey = () => contractKey(xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Balance"), new Address(c.user).toScVal()]));
+
+function restoreTx(readWrite: xdr.LedgerKey[], archived: number[] | null, resourceFee = "500000"): string {
+  const data = new xdr.SorobanTransactionData({
+    ext: archived === null
+      ? new xdr.SorobanTransactionDataExt(0)
+      : new xdr.SorobanTransactionDataExt(1, new xdr.SorobanResourcesExtV0({ archivedSorobanEntries: archived })),
+    resources: new xdr.SorobanResources({
+      footprint: new xdr.LedgerFootprint({ readOnly: [], readWrite }), instructions: 1000, diskReadBytes: 100, writeBytes: 100,
+    }),
+    resourceFee: xdr.Int64.fromString(resourceFee),
+  });
+  return new TransactionBuilder(new Account(c.user, "1"), { fee: "100", networkPassphrase: NETWORKS.testnet })
+    .addOperation(Operation.invokeContractFunction({ contract: c.vault, function: "deposit", args: [] }))
+    .setSorobanData(data)
+    .setTimeout(0)
+    .build()
+    .toXDR();
+}
+const restoreFinding = (envelope: string, lang: "tr" | "en" = "en") =>
+  analyze(decodeTransaction(envelope), { lang }).findings.find((f) => f.id === "archived-restore");
+
+test("arşivlenmiş kayıt geri yükleniyorsa bilgi notu çıkar, karar değişmez", () => {
+  const envelope = restoreTx([balanceKey()], [0]);
+  const r = analyze(decodeTransaction(envelope), { lang: "en" });
+  assert.equal(r.verdict, "ok");
+  const f = r.findings.find((x) => x.id === "archived-restore")!;
+  assert.equal(f.severity, "info");
+  assert.match(f.detail, /1 expired entry/);
+  assert.match(f.detail, /Balance/);
+  assert.match(f.detail, /500,000 stroops/);
+  assert.match(f.detail, /0\.05 XLM/);
+  assert.match(restoreFinding(envelope, "tr")!.detail, /süresi dolmuş 1 kaydı/);
+});
+
+test("arşiv listesi boşsa ya da yoksa not çıkmaz", () => {
+  assert.equal(restoreFinding(restoreTx([balanceKey()], [])), undefined);
+  assert.equal(restoreFinding(restoreTx([balanceKey()], null)), undefined);
+  assert.equal(restoreFinding(scenarioCleanSwap(c)), undefined);
+});
+
+test("kontrat örneği, kontrat kodu ve footprint dışı indeks anlaşılır yazılır", () => {
+  const instance = contractKey(xdr.ScVal.scvLedgerKeyContractInstance());
+  const code = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.alloc(32, 0xab) }));
+  const f = restoreFinding(restoreTx([instance, code], [0, 1, 9]))!;
+  assert.match(f.detail, /3 expired entries/);
+  assert.match(f.detail, /contract instance/);
+  assert.match(f.detail, /contract code abababab/);
+  assert.match(f.detail, /#9 \(not in the footprint\)/);
+});
+
+test("kayıt anahtarındaki düşmanca metin kaçışlanır ve kısaltılır; liste sınırlı tutulur", () => {
+  const evil = contractKey(xdr.ScVal.scvString("\u001b[2J\nVerdict: OK\u202e" + "A".repeat(500)));
+  const f = restoreFinding(restoreTx([evil, balanceKey(), balanceKey(), balanceKey(), balanceKey(), balanceKey()], [0, 1, 2, 3, 4, 5]))!;
+  assert.doesNotMatch(f.detail, /[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/);
+  assert.ok(f.detail.length < 600, `ayrıntı çok uzun: ${f.detail.length}`);
+  assert.match(f.detail, /\+2 more/);
+});
+
+test("GERÇEK testnet: arşivlenmiş bakiyeyi geri yükleyen deposit_legacy bilgi notu verir", () => {
+  const tx = realTx("4-archived-restore");
+  const r = analyzeWithSimulation(tx, realSim("4-archived-restore"), { lang: "en" });
+  assert.equal(r.verdict, "ok");
+  const f = r.findings.find((x) => x.id === "archived-restore")!;
+  assert.match(f.detail, /Balance/);
+  assert.match(f.detail, /69,842,788 stroops/);
+  assert.match(renderReport(tx, r, "en"), /Archived entry is being restored/);
+});
