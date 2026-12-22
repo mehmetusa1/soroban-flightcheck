@@ -39,7 +39,7 @@ flightcheck decode --xdr @tx.xdr --simulation sim.json --intent intent.json --re
 - **Amounts are raw units.** Give `--decimals CONTRACT=7` to format a token. Only classic balances from the simulation are shown with their fixed 7 decimals.
 - **Intent check, offline:** `{"contract":"C…","fn":"swap","recipients":["G…"],"maxAmount":"100","token":"C…"}`. Any call, permission, recipient, token or total outside it is BLOCK. Without `token`, only the token of the intent's own contract may leave. A broken or unknown intent is an error, never a pass.
 - **Receipt:** one HTML file, no script, no external resource, same input gives the same file.
-- **Limits:** rule based; does not audit contract code. A contract's own records (for example a "Balance" entry) are shown as records, not as tokens received. The simulation file is yours and is not verified to belong to the transaction. A token function with a different name or argument order is not recognized as a movement. Every signer in the authorization entries counts as "your account" (each row names it). The unexplained-decrease check is silent for an account that already shows an outflow from its arguments.
+- **Limits:** rule based; does not audit contract code. A contract's own records (for example a "Balance" entry) are shown as records, not as tokens received. The simulation file is yours and is not verified to belong to the transaction. A token function with a different name or argument order is not recognized as a movement. Every signer in the authorization entries counts as "your account" (each row names it).
 
 ## Status
 

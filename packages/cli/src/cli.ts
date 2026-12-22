@@ -96,7 +96,7 @@ function main(lang: Lang): number {
       expectedRecipients: opts["expected-recipient"] ? opts["expected-recipient"].split(",") : undefined,
       pqReadiness: opts["pq"] === "true",
       lang,
-      intent: opts["intent"] ? parseIntent(readFileSync(opts["intent"], "utf8")) : undefined,
+      intent: opts["intent"] !== undefined ? parseIntent(readFileSync(opts["intent"], "utf8")) : undefined,
     });
     const impact = summarizeImpact(tx, sim, { decimals: parseDecimals(opts["decimals"]) });
     if (opts["receipt"]) writeFileSync(opts["receipt"], renderReceipt(tx, result, impact, lang));

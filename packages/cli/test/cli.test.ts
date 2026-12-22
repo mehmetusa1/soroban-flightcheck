@@ -90,3 +90,7 @@ test("cli --decimals ve --receipt", () => {
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /--decimals/);
 });
+
+test("cli --intent boş değer: kontrol sessizce atlanmaz", () => {
+  assert.equal(run([...lab3, "--intent", ""]).status, 2);
+});

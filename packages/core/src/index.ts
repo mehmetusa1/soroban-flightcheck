@@ -803,7 +803,7 @@ function movementOf(inv: Invocation, yours: Set<string>): Movement | undefined {
   const from = shape.from === undefined ? null : addressAt(inv, shape.from);
   const to = shape.to === undefined ? null : addressAt(inv, shape.to);
   if ((shape.from !== undefined && !from) || (shape.to !== undefined && !to)) return undefined;
-  const direction = from && yours.has(from) ? "out" : to && yours.has(to) ? "in" : "other";
+  const direction = from && yours.has(baseAccount(from)) ? "out" : to && yours.has(baseAccount(to)) ? "in" : "other";
   return {
     direction, source: "args",
     account: direction === "in" ? to! : (from ?? to)!,
@@ -831,23 +831,31 @@ function permissionOf(inv: Invocation): Permission | undefined {
   return undefined;
 }
 
+/** Muxed (M…) adres, altındaki G hesabıyla aynı hesaptır. */
+function baseAccount(a: string): string {
+  return a.startsWith("M") ? StrKey.encodeEd25519PublicKey(StrKey.decodeMed25519PublicKey(a).subarray(0, 32)) : a;
+}
+
 /**
  * Etki için bakılacak çağrılar. Üst düzey çağrı yetki kökü olarak da göründüyse bir kez sayılır.
- * Aynı ağaçtaki iki özdeş çağrı iki ayrı etkidir; farklı yetki girdilerinde tekrarlanan aynı düğüm bir kez sayılır.
+ * Aynı imzacının iki özdeş çağrısı (aynı ağaçta ya da ayrı girdilerde) iki ayrı etkidir;
+ * yalnızca FARKLI imzacıların ağaçlarında tekrarlanan aynı düğüm bir kez sayılır.
  */
 function effectiveCalls(tx: DecodedTx): Invocation[] {
   const idOf = (i: Invocation) => JSON.stringify([i.contract, i.fn, i.args]);
   const calls: Invocation[] = [];
   const counted = new Map<string, number>();
-  for (const a of tx.auth) {
-    const here = new Map<string, number>();
+  const bySigner = new Map<string, number>();
+  tx.auth.forEach((a, index) => {
+    const signer = a.address ? baseAccount(a.address) : a.credential === "source_account" ? baseAccount(tx.source) : `#${index}`;
     for (const inv of flatten(a.root)) {
       const k = `${inv.path}|${idOf(inv)}`;
-      const n = (here.get(k) ?? 0) + 1;
-      here.set(k, n);
+      const mine = `${signer}|${k}`;
+      const n = (bySigner.get(mine) ?? 0) + 1;
+      bySigner.set(mine, n);
       if (n > (counted.get(k) ?? 0)) { counted.set(k, n); calls.push(inv); }
     }
-  }
+  });
   if (tx.hostFunction.type === "invoke_contract") {
     const top = tx.hostFunction.invocation;
     if (!tx.auth.some((a) => idOf(a.root) === idOf(top))) calls.unshift(top);
@@ -856,7 +864,7 @@ function effectiveCalls(tx: DecodedTx): Invocation[] {
 }
 
 function yourAccounts(tx: DecodedTx): string[] {
-  return [...new Set([tx.source, ...tx.auth.flatMap((a) => (a.address ? [a.address] : []))])];
+  return [...new Set([tx.source, ...tx.auth.flatMap((a) => (a.address ? [a.address] : []))].map(baseAccount))];
 }
 
 const valueText = (v: xdr.ScVal): string => safeText(JSON.stringify(argToNative(v)) ?? "?");
@@ -963,15 +971,30 @@ export function summarizeImpact(tx: DecodedTx, sim: SimulationResult = {}, opts:
 
 /** Tablo ile kurallar çelişmesin: simülasyonda bakiyeniz düşüyor ama hiçbir yetkili çağrı bunu açıklamıyorsa REVIEW. */
 function unexplainedOutflows(impact: Impact, lang: Lang | undefined): Finding[] {
-  const explained = new Set(impact.movements.filter((m) => m.source === "args" && m.direction === "out").map((m) => m.account));
+  // Her argüman toplamı (hesap + token) en çok BİR simülasyon düşüşünü, o da en fazla kendi tutarı kadar açıklar.
+  const totals = new Map<string, bigint>();
+  for (const m of impact.movements) {
+    if (m.source !== "args" || m.direction !== "out" || m.amount === null || m.amount.startsWith("-")) continue;
+    const k = `${baseAccount(m.account)}|${m.contract}`;
+    totals.set(k, (totals.get(k) ?? 0n) + BigInt(m.amount));
+  }
+  const free = [...totals].map(([k, amount]) => ({ account: k.split("|")[0]!, amount }));
   return impact.movements
-    .filter((m) => m.source === "simulation" && m.direction === "out" && !explained.has(m.account))
+    .filter((m) => m.source === "simulation" && m.direction === "out")
+    .sort((x, y) => (BigInt(y.amount!) > BigInt(x.amount!) ? 1 : -1))
+    .filter((m) => {
+      // En küçük yeterli toplam kullanılır.
+      const fits = free.filter((t) => t.account === m.account && t.amount >= BigInt(m.amount!)).sort((x, y) => (x.amount > y.amount ? 1 : -1))[0];
+      if (!fits) return true;
+      free.splice(free.indexOf(fits), 1);
+      return false;
+    })
     .map((m) => ({
       id: "unexplained-outflow", severity: "high" as const,
       title: L(lang, "Açıklanmayan bakiye düşüşü (simülasyon)", "Unexplained balance decrease (simulation)"),
       detail: L(lang,
-        `${short(m.account)} hesabından ${amountText(m, lang)} ${m.asset} çıkıyor, ama yetki ağacındaki hiçbir çağrı bunu göstermiyor.`,
-        `${amountText(m, lang)} ${m.asset} leaves ${short(m.account)}, but no call in the authorization tree shows it.`),
+        `${short(m.account)} hesabından ${amountText(m, lang)} ${m.asset} çıkıyor, ama yetki ağacındaki çağrılar bunu açıklamıyor.`,
+        `${amountText(m, lang)} ${m.asset} leaves ${short(m.account)}, but the calls in the authorization tree do not account for it.`),
       path: "stateChanges",
     }));
 }

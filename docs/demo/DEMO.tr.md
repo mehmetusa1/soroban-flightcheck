@@ -19,3 +19,11 @@ Hepsi **testnet**; hiçbir şey ağa gönderilmez, hiçbir veri sayfadan çıkma
 - **"Gerçek Ledger ile denediniz mi?"** Hayır, cihaz yok. Simüle cihaz ve testlerle doğrulandı.
 - **"Mainnet?"** Hayır; araç mainnet'i reddeder.
 - **"Kuantum?"** Bilgi notu olarak var (ML-DSA, CAP-0087); karara etki etmez.
+
+## Etki tablosu ve niyet kontrolü (Faz 1, henüz yayınlanmadı)
+
+Dal birleştirilip push edilmeden canlı sitede görünmez.
+
+1. Web: **1 · Gizli drainer** örneğini çalıştırın, **Etki tablosu**nu gösterin: SINIRSIZ harcama yetkisi ve kalan süresi.
+2. **3 · Temiz işlem** örneğini çalıştırın, **Beyan edilen niyet** alanına `{"contract":"CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD2KM","fn":"swap"}` yapıştırıp analiz edin: İMZALAMA, çünkü işlem beyan edilen değil.
+3. **HTML fişi indir** düğmesine basın.

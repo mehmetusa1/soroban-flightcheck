@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
+import { Account, Address, Keypair, MuxedAccount, Operation, TransactionBuilder, nativeToScVal, xdr } from "@stellar/stellar-sdk/base";
 import {
   analyzeWithSimulation, decodeTransaction, formatImpact, NETWORKS, parseIntent, renderReceipt, summarizeImpact,
 } from "../src/index.ts";
@@ -255,4 +255,38 @@ test("niyet: token yazılmamışsa yalnızca niyetteki kontratın kendi tokenı 
   const intent = { contract: router, fn: "swap", recipients: [bob], maxAmount: "10" };
   assert.ok(mismatches(check(t, intent)).length > 0);
   assert.equal(mismatches(check(t, { ...intent, token: usdc })).length, 0);
+});
+
+// ---------- kaçak yollar ----------
+
+test("aynı imzacının iki özdeş yetki girdisi iki ayrı çıkıştır", () => {
+  const t = tx(swap([]), [transfer(bob, 10n), transfer(bob, 10n)]);
+  assert.equal(summarizeImpact(t).movements.filter((m) => m.direction === "out").length, 2);
+  assert.ok(mismatches(check(t, { contract: router, fn: "swap", recipients: [bob], maxAmount: "10", token: usdc })).length > 0);
+});
+
+test("muxed kaynak hesap kendi G adresiyle aynı hesaptır", () => {
+  const muxed = new MuxedAccount(new Account(user, "1"), "7");
+  const env = new TransactionBuilder(muxed, { fee: "100", networkPassphrase: NETWORKS.testnet, withMuxing: true })
+    .addOperation(Operation.invokeHostFunction({
+      func: xdr.HostFunction.hostFunctionTypeInvokeContract(invokeArgs(transfer(bob, 11n))),
+      auth: [new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsSourceAccount(), rootInvocation: node(transfer(bob, 11n)) })],
+    }))
+    .setTimeout(300).build();
+  const t = decodeTransaction(env.toXDR());
+  assert.match(t.source, /^M/);
+  assert.equal(summarizeImpact(t).movements[0]!.direction, "out");
+  assert.ok(mismatches(check(t, sendToBob)).length > 0);
+});
+
+const drop = (before: bigint, after: bigint) => ({ type: "updated", key: "", before: accountEntry(user, before), after: accountEntry(user, after) });
+
+test("açıklanan küçük transfer daha büyük bakiye düşüşünü gizlemez", () => {
+  const r = analyzeWithSimulation(tx(transfer(bob, 10n)), { stateChanges: [drop(1000n, 100n)] });
+  assert.ok(r.findings.some((f) => f.id === "unexplained-outflow"));
+});
+
+test("bir transfer yalnızca bir düşüşü açıklar", () => {
+  const r = analyzeWithSimulation(tx(transfer(bob, 10n)), { stateChanges: [drop(100n, 90n), drop(50n, 40n)] });
+  assert.equal(r.findings.filter((f) => f.id === "unexplained-outflow").length, 1);
 });
