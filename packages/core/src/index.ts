@@ -310,8 +310,8 @@ export function pqReadinessFindings(auth: AuthEntry[], lang?: Lang): Finding[] {
         id: "pq-classic-ed25519", severity: "info",
         title: L(lang, "Klasik hesap: Ed25519 (kuantuma dayanıklı değil)", "Classic account: Ed25519 (not quantum-resistant)"),
         detail: L(lang,
-          `${who} klasik bir hesap; yetkisi Ed25519 imzasına dayanır. Klasik hesaplar için kuantuma dayanıklı imzacı hedefi 2027 (Stellar planı), şu an yalnızca kontrat hesaplarıyla mümkün.`,
-          `${who} is a classic account; its authorization relies on an Ed25519 signature. The quantum-resistant signer target for classic accounts is 2027 (Stellar plan); today it is only possible with contract accounts.`),
+          `${who} klasik bir hesap; yetkisi Ed25519 imzasına dayanır. Klasik hesaplar için kuantuma dayanıklı imzacı hedefi 2027'nin ilk çeyreği (Stellar planı, Aralık 2026; değişebilir), şu an yalnızca kontrat hesaplarıyla mümkün.`,
+          `${who} is a classic account; its authorization relies on an Ed25519 signature. The quantum-resistant signer target for classic accounts is Q1 2027 (Stellar plan, December 2026; may change); today it is only possible with contract accounts.`),
         path: a.root.path,
       });
     } else if (a.address.startsWith("C") && a.signature?.type === "scvBytes" && a.signature.bytes !== undefined) {
