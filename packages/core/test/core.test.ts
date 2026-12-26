@@ -364,3 +364,25 @@ test("GERÇEK testnet: arşivlenmiş bakiyeyi geri yükleyen deposit_legacy bilg
   assert.match(f.detail, /69,842,788 stroops/);
   assert.match(renderReport(tx, r, "en"), /Archived entry is being restored/);
 });
+
+// ---- Gerçek testnet Protokol 27 işlemleri (packages/cli/scripts/testnet-p27.mjs) ----
+const p27 = JSON.parse(readFileSync(lab("../p27-testnet.json"), "utf8"));
+const p27Tx = (file: string) => decodeTransaction(readFileSync(lab(`../${file}.xdr`), "utf8").trim());
+
+test("gerçek testnet ADDRESS_V2 işlemi: karma zincirle aynı, tür V2", () => {
+  const tx = p27Tx("p27-address-v2");
+  assert.equal(tx.txHash, p27.results[0].tx_hash);
+  assert.equal(tx.auth[0]!.credentialType, "sorobanCredentialsAddressV2");
+  assert.match(renderReport(tx, analyze(tx, { lang: "en" }), "en"), /\[V2\]/);
+});
+
+test("gerçek testnet delegeli işlem: karma zincirle aynı, delege adresiyle bulgu", () => {
+  const tx = p27Tx("p27-delegates");
+  assert.equal(tx.txHash, p27.results[1].tx_hash);
+  const a = tx.auth[0]!;
+  assert.equal(a.address, p27.delegate_account);
+  assert.deepEqual(a.delegates!.map((d) => d.address), [p27.delegate]);
+  const r = analyze(tx, { lang: "en" });
+  assert.ok(r.findings.some((f) => f.id === "delegated-auth"));
+  assert.ok(!r.findings.some((f) => f.id === "delegate-anomaly"));
+});

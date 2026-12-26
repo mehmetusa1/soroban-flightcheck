@@ -1,0 +1,42 @@
+{
+  "network": "testnet",
+  "protocol_version": 30,
+  "note": "Gerçek Protokol 27 yetki türleri. DEMO/TESTNET.",
+  "delegate_account": "CA5OHSVNO5CGW6R6BPKSLH3NCZL4RR3RCDO2BGNCH2DQC4Q2ZNOH6VHN",
+  "delegate": "GC6UCQTNCIFCSUPGTDKDFASJHJFITCHV5GGCM4KKH52W7KQWVIMVVNTQ",
+  "results": [
+    {
+      "label": "address_v2",
+      "tx_hash": "731c9f0d97c485a7da7a29e0a757ef45c2bd830c347c6ab0677aa763eaa89779",
+      "status": "SUCCESS",
+      "ledger": 6451953,
+      "credential_on_chain": "sorobanCredentialsAddressV2",
+      "min_resource_fee_stroops": 15363
+    },
+    {
+      "label": "address_with_delegates",
+      "tx_hash": "f83b5768fac88e328a207a911999ead3a2bac0495d92ffbeecb212d346f6f201",
+      "status": "SUCCESS",
+      "ledger": 6451957,
+      "credential_on_chain": "sorobanCredentialsAddressWithDelegates",
+      "min_resource_fee_stroops": 16014
+    }
+  ],
+  "rejected_in_enforce_simulation": [
+    {
+      "label": "v2_with_legacy_payload",
+      "rejected": true,
+      "reason": "Error(Auth, InvalidAction)"
+    },
+    {
+      "label": "unknown_delegate",
+      "rejected": true,
+      "reason": "Error(Auth, InvalidAction)"
+    },
+    {
+      "label": "empty_delegate_list",
+      "rejected": true,
+      "reason": "Error(Auth, InvalidAction)"
+    }
+  ]
+}

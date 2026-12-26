@@ -3,7 +3,7 @@
 # DEMO / TESTNET ONLY. Kütüphane denetimi: `ml-dsa` crate'i bağımsız denetlenmemiştir.
 [workspace]
 resolver = "2"
-members = ["account-pq", "account-ed25519", "measure"]
+members = ["account-pq", "account-ed25519", "account-delegate", "measure"]
 
 [workspace.package]
 license = "MIT"
